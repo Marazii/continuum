@@ -1,0 +1,83 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  personas     Persona[]
+  lmefProfiles LmefProfile[]
+  auditLogs    IsolationAuditLog[]
+
+  @@map("users")
+}
+
+model LmefProfile {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @map("user_id") @db.Uuid
+  version              Int      @default(1)
+  factualProfile       Json     @default("{}") @map("factual_profile")
+  reasoningStyle       Json     @default("{}") @map("reasoning_style")
+  communicationProfile Json     @default("{}") @map("communication_profile")
+  knowledgeGraph       Json     @default("{}") @map("knowledge_graph")
+  emotionalFingerprint Json     @default("{}") @map("emotional_fingerprint")
+  privacyMetadata      Json     @default("{}") @map("privacy_metadata")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  personas Persona[]
+
+  @@index([userId])
+  @@map("lmef_profiles")
+}
+
+model Persona {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  name             String
+  description      String?
+  lmefProfileId    String?  @map("lmef_profile_id") @db.Uuid
+  isActive         Boolean  @default(false) @map("is_active")
+  encryptionKeyId  String?  @map("encryption_key_id")
+  encryptionKeyEnc String?  @map("encryption_key_enc")
+  metadata         Json     @default("{}") @map("metadata")
+  isDeleted        Boolean  @default(false) @map("is_deleted")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lmefProfile LmefProfile? @relation(fields: [lmefProfileId], references: [id], onDelete: SetNull)
+  auditLogs   IsolationAuditLog[]
+
+  @@index([userId])
+  @@index([userId, isActive])
+  @@index([userId, isDeleted])
+  @@map("personas")
+}
+
+model IsolationAuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventType String   @map("event_type")
+  userId    String   @map("user_id") @db.Uuid
+  personaId String   @map("persona_id") @db.Uuid
+  metadata  Json     @default("{}") @map("metadata")
+  timestamp DateTime @default(now()) @map("timestamp") @db.Timestamptz
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  persona Persona @relation(fields: [personaId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([personaId])
+  @@index([userId, timestamp])
+  @@map("isolation_audit_logs")
+}

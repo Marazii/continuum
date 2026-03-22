@@ -1,0 +1,155 @@
+{
+  "lmef_version": "1.0.0",
+  "schema_version": "1.0.0",
+  "subject_id": "user-maya-arazi-001",
+  "created_at": "2024-01-15T09:00:00Z",
+  "updated_at": "2024-06-01T14:30:00Z",
+  "display_name": "Maya Arazi",
+  "tags": ["ai-researcher", "tech-founder", "lifelong-learner"],
+  "factual_profile": {
+    "age_range": {
+      "min": 28,
+      "max": 34
+    },
+    "location_context": {
+      "country": "IL",
+      "timezone": "Asia/Jerusalem",
+      "urban_rural": "urban"
+    },
+    "occupation_domain": "technology",
+    "life_stage": "mid_career",
+    "languages": [
+      {
+        "code": "he",
+        "proficiency": "native"
+      },
+      {
+        "code": "en",
+        "proficiency": "fluent"
+      },
+      {
+        "code": "fr",
+        "proficiency": "basic"
+      }
+    ],
+    "education_level": "graduate",
+    "family_context": {
+      "relationship_status": "partnered",
+      "has_dependents": false
+    }
+  },
+  "reasoning_style": {
+    "primary_mode": "analytical",
+    "structure_preference": "moderately_structured",
+    "evidence_threshold": "data_driven",
+    "abstraction_level": "mixed",
+    "decision_pattern": "deliberate",
+    "risk_tolerance": "moderate",
+    "contrarian_tendency": 0.35
+  },
+  "communication_profile": {
+    "formality": "casual",
+    "verbosity": "concise",
+    "directness": "direct",
+    "preferred_formats": ["prose", "bullet_points", "code", "examples"],
+    "feedback_style": "constructive",
+    "humor_receptivity": "moderate",
+    "jargon_comfort": {
+      "technical": true,
+      "domain_specific": true
+    }
+  },
+  "knowledge_graph": {
+    "domains": [
+      {
+        "name": "machine_learning",
+        "category": "expert",
+        "keywords": ["transformers", "embeddings", "fine-tuning", "rlhf", "neural-networks"],
+        "confidence": 0.92
+      },
+      {
+        "name": "software_engineering",
+        "category": "advanced",
+        "keywords": ["typescript", "distributed-systems", "api-design", "testing"],
+        "confidence": 0.85
+      },
+      {
+        "name": "product_management",
+        "category": "intermediate",
+        "keywords": ["roadmapping", "user-research", "prioritization", "okrs"],
+        "confidence": 0.70
+      },
+      {
+        "name": "cognitive_science",
+        "category": "intermediate",
+        "keywords": ["memory", "attention", "decision-making", "learning"],
+        "confidence": 0.65
+      },
+      {
+        "name": "philosophy_of_mind",
+        "category": "curious",
+        "keywords": ["consciousness", "identity", "epistemology"],
+        "confidence": 0.40
+      }
+    ],
+    "depth_map": {
+      "machine_learning": "expert",
+      "software_engineering": "advanced",
+      "product_management": "intermediate",
+      "cognitive_science": "intermediate",
+      "philosophy_of_mind": "beginner"
+    },
+    "cross_domain_connections": [
+      {
+        "domain_a": "machine_learning",
+        "domain_b": "cognitive_science",
+        "connection_type": "analogy",
+        "strength": 0.80
+      },
+      {
+        "domain_a": "software_engineering",
+        "domain_b": "machine_learning",
+        "connection_type": "application",
+        "strength": 0.90
+      },
+      {
+        "domain_a": "cognitive_science",
+        "domain_b": "product_management",
+        "connection_type": "methodology",
+        "strength": 0.60
+      }
+    ],
+    "known_blindspots": ["financial_modeling", "hardware_design", "regulatory_compliance"],
+    "learning_velocity": "fast"
+  },
+  "emotional_fingerprint": {
+    "stress_triggers": ["ambiguity", "time_pressure", "overload"],
+    "motivation_drivers": ["mastery", "autonomy", "impact", "novelty"],
+    "engagement_patterns": {
+      "peak_hours": ["morning", "evening"],
+      "session_length": "medium",
+      "context_switching": "moderate"
+    },
+    "cognitive_load_tolerance": "high",
+    "emotional_expression": "measured",
+    "conflict_response": "collaborative"
+  },
+  "privacy": {
+    "consent_version": "1.0.0",
+    "data_sensitivity": "confidential",
+    "sharing_permissions": {
+      "allow_model_training": false,
+      "allow_cross_session": true,
+      "allow_third_party": false,
+      "anonymization_required": true
+    },
+    "retention_policy": {
+      "max_days": 365,
+      "auto_purge": true,
+      "export_format": "lmef"
+    },
+    "gdpr_applicable": false,
+    "ccpa_applicable": false,
+    "last_consent_date": "2024-01-15"
+  }
+}

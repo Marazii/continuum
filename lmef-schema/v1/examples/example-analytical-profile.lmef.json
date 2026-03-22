@@ -1,0 +1,74 @@
+{
+  "lmef_version": "1.0",
+  "schema_version": "1.0",
+  "created_at": "2024-01-15T09:00:00Z",
+  "updated_at": "2024-06-01T14:30:00Z",
+  "subject_id": "subj-analytical-001",
+  "subject_type": "human",
+  "issuer": "continuum-platform",
+  "ttl_days": 365,
+  "factual_profile": {
+    "native_language": "English",
+    "additional_languages": ["German", "Python"],
+    "age_range": "35_44",
+    "education_level": "postgraduate",
+    "professional_domains": ["software_engineering", "data_science", "machine_learning"],
+    "geographic_context": "US",
+    "cultural_background": "Western academic"
+  },
+  "reasoning_style": {
+    "primary_mode": "deductive",
+    "abstraction_level": 0.75,
+    "certainty_expression": "probabilistic",
+    "evidence_weighting": "empirical",
+    "risk_orientation": "risk_averse",
+    "structured_thinking_score": 0.9,
+    "novelty_preference": 0.6
+  },
+  "communication_profile": {
+    "formality_default": "formal",
+    "verbosity_level": "detailed",
+    "preferred_formats": ["numbered_lists", "tables", "code", "prose"],
+    "humor_tolerance": 0.3,
+    "metaphor_affinity": 0.4,
+    "directness_score": 0.8,
+    "interruption_tolerance": "medium",
+    "preferred_response_length_tokens": 800
+  },
+  "knowledge_graph": {
+    "core_domains": ["machine_learning", "statistics", "software_architecture"],
+    "depth_map": {
+      "machine_learning": 0.9,
+      "statistics": 0.85,
+      "software_architecture": 0.8,
+      "data_engineering": 0.7
+    },
+    "adjacent_domains": ["cognitive_science", "operations_research", "cloud_infrastructure"],
+    "blind_spots": ["UI_UX_design", "marketing", "legal_compliance"],
+    "interdisciplinary_links": [
+      { "from": "statistics", "to": "machine_learning", "strength": 0.95 },
+      { "from": "software_architecture", "to": "data_engineering", "strength": 0.75 },
+      { "from": "cognitive_science", "to": "machine_learning", "strength": 0.6 }
+    ],
+    "knowledge_cutoff": "2024-01-01"
+  },
+  "emotional_fingerprint": {
+    "baseline_valence": 0.2,
+    "arousal_default": 0.4,
+    "empathy_score": 0.55,
+    "frustration_threshold": 0.7,
+    "curiosity_drive": 0.9,
+    "stress_response_style": "analytical_detachment",
+    "dominant_affect_tags": ["focused", "methodical", "reserved", "intellectually_engaged"]
+  },
+  "privacy": {
+    "consent_level": "explicit_consent",
+    "data_sensitivity": "confidential",
+    "retention_policy": "1_year",
+    "anonymization_applied": false,
+    "fields_redacted": [],
+    "gdpr_applicable": true,
+    "jurisdiction": "US",
+    "encryption_at_rest": true
+  }
+}

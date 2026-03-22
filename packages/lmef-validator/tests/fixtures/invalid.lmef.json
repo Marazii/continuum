@@ -1,0 +1,75 @@
+{
+  "lmef_version": "2.0.0",
+  "schema_version": "99.99.99",
+  "subject_id": "",
+  "created_at": "not-a-date",
+  "updated_at": "also-not-a-date",
+  "factual_profile": {
+    "age_range": {
+      "min": -5,
+      "max": 999
+    },
+    "location_context": {
+      "country": "US",
+      "timezone": "America/New_York",
+      "urban_rural": "megacity"
+    },
+    "occupation_domain": "wizard",
+    "life_stage": "immortal",
+    "languages": []
+  },
+  "reasoning_style": {
+    "primary_mode": "telepathic",
+    "structure_preference": "highly_structured",
+    "evidence_threshold": "balanced",
+    "abstraction_level": "mixed",
+    "decision_pattern": "deliberate",
+    "contrarian_tendency": 1.5
+  },
+  "communication_profile": {
+    "formality": "neutral",
+    "verbosity": "balanced",
+    "directness": "direct",
+    "preferred_formats": [],
+    "feedback_style": "constructive",
+    "humor_receptivity": "extreme"
+  },
+  "knowledge_graph": {
+    "domains": [
+      {
+        "name": "programming",
+        "category": "guru",
+        "keywords": ["code"],
+        "confidence": 2.5
+      }
+    ],
+    "depth_map": {
+      "programming": "legendary"
+    },
+    "cross_domain_connections": [
+      {
+        "domain_a": "programming",
+        "domain_b": "philosophy",
+        "connection_type": "vibes",
+        "strength": -0.1
+      }
+    ]
+  },
+  "privacy": {
+    "consent_version": "not-semver",
+    "data_sensitivity": "top_secret",
+    "sharing_permissions": {
+      "allow_model_training": "yes",
+      "allow_cross_session": true,
+      "allow_third_party": false,
+      "anonymization_required": true
+    },
+    "retention_policy": {
+      "max_days": 0,
+      "auto_purge": true,
+      "export_format": "xml"
+    }
+  },
+  "unexpected_root_field": "this should not be here",
+  "another_invalid_field": 12345
+}

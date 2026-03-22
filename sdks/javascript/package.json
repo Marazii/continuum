@@ -1,0 +1,26 @@
+{
+  "name": "@lmef/sdk",
+  "version": "0.1.0",
+  "description": "JavaScript SDK stub for the LMEF public API",
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "keywords": [
+    "lmef",
+    "api",
+    "sdk"
+  ],
+  "author": "LMEF",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

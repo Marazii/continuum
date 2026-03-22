@@ -1,0 +1,532 @@
+[
+  {
+    "title": "Building a REST API with Node.js",
+    "create_time": 1700000000.0,
+    "update_time": 1700001800.0,
+    "conversation_id": "conv-001-nodejs-api",
+    "current_node": "node-010",
+    "moderation_results": [],
+    "gizmo_id": null,
+    "is_archived": false,
+    "mapping": {
+      "node-000": {
+        "id": "node-000",
+        "message": null,
+        "parent": null,
+        "children": ["node-001"]
+      },
+      "node-001": {
+        "id": "node-001",
+        "message": {
+          "id": "msg-001",
+          "author": { "role": "system", "metadata": {} },
+          "create_time": 1700000000.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["You are a helpful assistant."]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-000",
+        "children": ["node-002"]
+      },
+      "node-002": {
+        "id": "node-002",
+        "message": {
+          "id": "msg-002",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700000060.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Hi! I'm a software engineer and I want to build a REST API with Node.js and Express. Where should I start?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-001",
+        "children": ["node-003"]
+      },
+      "node-003": {
+        "id": "node-003",
+        "message": {
+          "id": "msg-003",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700000120.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Great choice! Building a REST API with Node.js and Express is straightforward. Here's a step-by-step approach:\n\n1. **Initialize your project**: Run `npm init -y` to create a package.json.\n2. **Install Express**: Run `npm install express`.\n3. **Create your entry file**: Make an `index.js` or `server.js`.\n4. **Define your routes**: Use `app.get()`, `app.post()`, etc.\n5. **Add middleware**: Use `express.json()` for parsing request bodies.\n\nWould you like me to walk you through a concrete example?"]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-002",
+        "children": ["node-004"]
+      },
+      "node-004": {
+        "id": "node-004",
+        "message": {
+          "id": "msg-004",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700000240.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Yes please! Can you explain with a concrete example? I learn much better that way. Also, how does middleware actually work under the hood?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-003",
+        "children": ["node-005"]
+      },
+      "node-005": {
+        "id": "node-005",
+        "message": {
+          "id": "msg-005",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700000360.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Sure! Think of middleware as a pipeline of functions — like an assembly line in a factory. Each function receives the request, does something, and passes it on.\n\nHere's a minimal example:\n\n```javascript\nconst express = require('express');\nconst app = express();\n\n// Middleware: parse JSON bodies\napp.use(express.json());\n\n// Logger middleware\napp.use((req, res, next) => {\n  console.log(`${req.method} ${req.path}`);\n  next(); // pass to next handler\n});\n\n// Route\napp.get('/users', (req, res) => {\n  res.json([{ id: 1, name: 'Alice' }]);\n});\n\napp.listen(3000, () => console.log('Server running on port 3000'));\n```\n\nThe key insight: `next()` is what moves the request forward. If you forget to call `next()`, the request hangs forever."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-004",
+        "children": ["node-006"]
+      },
+      "node-006": {
+        "id": "node-006",
+        "message": {
+          "id": "msg-006",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700000480.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["That assembly line analogy really helped! Now I understand. Can you help me add authentication to this API? I live in San Francisco and my team is expecting this by Friday."]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-005",
+        "children": ["node-007"]
+      },
+      "node-007": {
+        "id": "node-007",
+        "message": {
+          "id": "msg-007",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700000600.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Absolutely, let's add JWT authentication. Here's the plan:\n\n1. Install dependencies: `npm install jsonwebtoken bcryptjs`\n2. Create an auth middleware that verifies tokens\n3. Protect your routes\n\n```javascript\nconst jwt = require('jsonwebtoken');\n\nconst authMiddleware = (req, res, next) => {\n  const token = req.headers.authorization?.split(' ')[1];\n  if (!token) return res.status(401).json({ error: 'Unauthorized' });\n  \n  try {\n    req.user = jwt.verify(token, process.env.JWT_SECRET);\n    next();\n  } catch {\n    res.status(401).json({ error: 'Invalid token' });\n  }\n};\n\n// Protected route\napp.get('/protected', authMiddleware, (req, res) => {\n  res.json({ message: 'Secret data', user: req.user });\n});\n```\n\nGiven your Friday deadline, focus on getting the core auth flow working first, then harden it later."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-006",
+        "children": ["node-008"]
+      },
+      "node-008": {
+        "id": "node-008",
+        "message": {
+          "id": "msg-008",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700000720.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Perfect. What's the difference between stateless JWT auth and session-based auth? Why does everyone recommend JWT for microservices?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-007",
+        "children": ["node-009"]
+      },
+      "node-009": {
+        "id": "node-009",
+        "message": {
+          "id": "msg-009",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700000840.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Great question. The core difference:\n\n**Session-based auth**: Server stores session state. Every request hits the database or cache to validate. Simple but doesn't scale horizontally without a shared session store.\n\n**JWT**: Stateless — the token itself contains all the info. Server just verifies the signature cryptographically. No database lookup needed.\n\nFor microservices, JWT wins because:\n- Each service can independently verify tokens without calling a central auth service\n- Scales horizontally by default\n- Works across domains and services easily\n\nThe tradeoff: you can't instantly invalidate a JWT (it lives until expiry). For that, you need a token blocklist — which reintroduces some statefulness."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-008",
+        "children": ["node-010"]
+      },
+      "node-010": {
+        "id": "node-010",
+        "message": {
+          "id": "msg-010",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700000960.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Makes total sense. I'll go with JWT. Thanks, this was incredibly helpful for my project!"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-009",
+        "children": []
+      }
+    }
+  },
+  {
+    "title": "Understanding Quantum Computing Basics",
+    "create_time": 1700100000.0,
+    "update_time": 1700102400.0,
+    "conversation_id": "conv-002-quantum-computing",
+    "current_node": "node-020",
+    "moderation_results": [],
+    "gizmo_id": null,
+    "is_archived": false,
+    "mapping": {
+      "node-011": {
+        "id": "node-011",
+        "message": null,
+        "parent": null,
+        "children": ["node-012"]
+      },
+      "node-012": {
+        "id": "node-012",
+        "message": {
+          "id": "msg-012",
+          "author": { "role": "system", "metadata": {} },
+          "create_time": 1700100000.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["You are a helpful assistant."]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-011",
+        "children": ["node-013"]
+      },
+      "node-013": {
+        "id": "node-013",
+        "message": {
+          "id": "msg-013",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700100060.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["I've been reading about quantum computing and I'm totally lost. My name is Alex and I'm 32 years old, coming from a biology background. Can you explain qubits to me like I'm smart but not a physicist?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-012",
+        "children": ["node-014"]
+      },
+      "node-014": {
+        "id": "node-014",
+        "message": {
+          "id": "msg-014",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700100180.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Alex, your biology background is actually a great starting point. Think of a classical bit like a light switch — it's either ON (1) or OFF (0). A qubit is more like a dimmer switch that can be at any position between fully on and fully off *while you're not looking at it*.\n\nThis is called **superposition**. The moment you measure the qubit (look at the dimmer), it 'collapses' to either ON or OFF. But while unmeasured, it explores both possibilities simultaneously.\n\nFor your biology analogy: imagine Schrödinger's cell — it's both alive and undergoing apoptosis until you put it under the microscope. Measurement forces a definite state.\n\nThe power comes when you chain many qubits together — they can explore a vast number of combinations simultaneously rather than sequentially."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-013",
+        "children": ["node-015"]
+      },
+      "node-015": {
+        "id": "node-015",
+        "message": {
+          "id": "msg-015",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700100360.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Oh wow, the Schrödinger's cell analogy is perfect for me. So why can't we just use quantum computers for everything? What's the catch?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-014",
+        "children": ["node-016"]
+      },
+      "node-016": {
+        "id": "node-016",
+        "message": {
+          "id": "msg-016",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700100480.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["The catch is **decoherence** — qubits are extraordinarily fragile. Any interaction with the environment (heat, vibration, electromagnetic noise) causes them to lose their quantum state and become boring classical bits. This is why quantum computers operate near absolute zero (-273°C).\n\nOther challenges:\n- **Error rates**: Current qubits make errors far more frequently than classical transistors\n- **Limited qubit counts**: Largest systems have ~1000 qubits but most useful algorithms need millions of *error-corrected* qubits\n- **Programming model**: Quantum algorithms require completely different thinking — not everything can be sped up quantumly\n\nQuantum computers excel at specific problems: molecular simulation (huge for drug discovery — your bio background!), optimization, and breaking certain encryption schemes. For streaming video or running Excel? Classical computers win every time."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-015",
+        "children": ["node-017"]
+      },
+      "node-017": {
+        "id": "node-017",
+        "message": {
+          "id": "msg-017",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700100600.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Drug discovery is exactly why I'm interested! I enjoy reading about computational biology in my free time. Can you explain how quantum computing could help with protein folding or drug discovery specifically?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-016",
+        "children": ["node-018"]
+      },
+      "node-018": {
+        "id": "node-018",
+        "message": {
+          "id": "msg-018",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700100720.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["This is where quantum computing gets genuinely exciting for biology. Protein folding involves simulating quantum mechanical interactions between atoms — which classical computers approximate poorly because they're computing quantum behavior classically.\n\nA quantum computer could simulate molecular interactions *natively* — the way nature actually works. Specifically:\n\n**Drug-receptor binding**: Precisely modeling how a drug molecule interacts with a protein binding site requires simulating electron orbital interactions. Classical computers use approximations; quantum computers could do it exactly.\n\n**Protein conformation search**: Finding the lowest-energy fold of a protein is an optimization problem with an astronomically large search space. Quantum optimization algorithms (like QAOA) could navigate this faster.\n\nAlDeepMind's AlphaFold was a classical ML triumph, but it's still an approximation trained on known structures. Quantum approaches would work from first principles — no training data needed for novel protein families.\n\nWe're probably 10-15 years from useful quantum advantage in drug discovery, but the potential is enormous."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-017",
+        "children": ["node-019"]
+      },
+      "node-019": {
+        "id": "node-019",
+        "message": {
+          "id": "msg-019",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700100840.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["This is making me want to pivot careers honestly. Are there quantum biology or quantum computing roles for people with biology PhDs? I work at a biotech startup in Boston currently."]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-018",
+        "children": ["node-020"]
+      },
+      "node-020": {
+        "id": "node-020",
+        "message": {
+          "id": "msg-020",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700100960.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Absolutely, and your background is a genuine competitive advantage. The field desperately needs people who understand both the biology and the computation. A few directions:\n\n**Quantum Biology researcher**: Study quantum effects in biological systems (photosynthesis, bird navigation, enzyme catalysis). Groups at MIT, Harvard, and the Santa Fe Institute are active here.\n\n**Computational drug discovery**: Companies like Schrödinger, XtalPi, and QuantumBio bridge classical ML and quantum approaches. A biology PhD with quantum literacy is very hireable.\n\n**Quantum software for life sciences**: IBM Quantum, Google Quantum AI, and IonQ all have partnerships with pharma. They need scientists who can translate biology problems into quantum algorithms.\n\nFrom your Boston base, Moderna, Vertex, and the Broad Institute are starting quantum collaborations. I'd suggest taking IBM's free Qiskit courses online — they're excellent and will give you enough quantum programming intuition to have meaningful conversations in interviews.\n\nYou're actually well-positioned for this transition."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-019",
+        "children": []
+      }
+    }
+  },
+  {
+    "title": "Dealing with Work Burnout and Anxiety",
+    "create_time": 1700200000.0,
+    "update_time": 1700203600.0,
+    "conversation_id": "conv-003-burnout-wellbeing",
+    "current_node": "node-031",
+    "moderation_results": [],
+    "gizmo_id": null,
+    "is_archived": false,
+    "mapping": {
+      "node-021": {
+        "id": "node-021",
+        "message": null,
+        "parent": null,
+        "children": ["node-022"]
+      },
+      "node-022": {
+        "id": "node-022",
+        "message": {
+          "id": "msg-022",
+          "author": { "role": "system", "metadata": {} },
+          "create_time": 1700200000.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["You are a helpful assistant."]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-021",
+        "children": ["node-023"]
+      },
+      "node-023": {
+        "id": "node-023",
+        "message": {
+          "id": "msg-023",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700200060.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["I'm really struggling lately. I'm a product manager and I've been working 60+ hour weeks for 8 months straight. I feel completely burned out and I'm starting to have anxiety attacks before Monday mornings. I don't know how to talk to my manager about this without seeming weak."]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-022",
+        "children": ["node-024"]
+      },
+      "node-024": {
+        "id": "node-024",
+        "message": {
+          "id": "msg-024",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700200180.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["I hear you, and I want you to know that what you're describing — eight months of 60+ hour weeks with anxiety attacks — is genuinely serious. This isn't weakness; it's your body and mind sending you urgent signals.\n\nBefore we talk about your manager, I want to check in: are you physically safe? Anxiety attacks can be frightening. Are you getting any support at all right now, whether friends, family, or a therapist?\n\nOn the 'seeming weak' fear — I understand it deeply, especially in PM culture where being on top of everything feels essential to your identity. But here's a reframe: going to your manager with a specific problem and a proposed solution is what *strong* leaders do. It's not admitting defeat; it's managing up effectively.\n\nCan you tell me more about your situation? What's driving the 60-hour weeks — is it understaffing, scope creep, your own standards, or leadership pressure?"]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-023",
+        "children": ["node-025"]
+      },
+      "node-025": {
+        "id": "node-025",
+        "message": {
+          "id": "msg-025",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700200360.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["I'm safe, thanks for asking. Honestly it's a mix of all those things. We're understaffed — two engineers left and weren't replaced. My manager keeps adding scope. And I have a really hard time saying no, I'll admit that. My husband keeps telling me I need to set boundaries but I don't even know where to start."]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-024",
+        "children": ["node-026"]
+      },
+      "node-026": {
+        "id": "node-026",
+        "message": {
+          "id": "msg-026",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700200480.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Glad you're safe, and it sounds like you have a supportive partner which matters a lot.\n\nYour situation has three distinct layers, and mixing them up makes everything feel unsolvable:\n\n**Layer 1 — Structural problem**: Two engineers left, scope increased. This is your manager's problem to solve, not yours to absorb. It needs to be made visible explicitly.\n\n**Layer 2 — External pressure**: Manager adding scope. This requires a direct, professional conversation with data.\n\n**Layer 3 — Internal pattern**: Difficulty saying no. This is the deepest layer and is worth exploring with a therapist over time — but it's not what's causing the immediate crisis.\n\nFor the manager conversation, here's a framework that doesn't feel like complaining:\n\n*'I want to flag a capacity and prioritization issue. Since [engineers] left, I'm carrying X, Y, and Z — which totals roughly N hours weekly. I need your help deciding what to deprioritize or what support we can get. I want to make sure I'm focusing on what matters most to you.'*\n\nNotice: no mention of burnout or anxiety. You're presenting a resource allocation problem, not a personal crisis. That's the language managers respond to."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-025",
+        "children": ["node-027"]
+      },
+      "node-027": {
+        "id": "node-027",
+        "message": {
+          "id": "msg-027",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700200600.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["That framework is incredibly helpful. I never thought of framing it as a resource allocation problem. I'm terrified of the conversation still though. What if my manager reacts badly or thinks I can't handle the job?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-026",
+        "children": ["node-028"]
+      },
+      "node-028": {
+        "id": "node-028",
+        "message": {
+          "id": "msg-028",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700200720.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["That fear is completely valid and very common. Let's think through the realistic outcomes:\n\n**If your manager is a good manager**: They'll appreciate the transparency, help you prioritize, and work on resourcing. You'll feel relief and regain some control.\n\n**If your manager reacts badly**: That's actually *critical information* about whether this is a place you can sustainably work. A manager who expects superhuman output from a depleted team without acknowledgment is a structural problem, not a you-problem.\n\n**The risk of NOT having the conversation**: You're already burning out. The anxiety attacks will escalate. Burnout typically ends in one of three ways — voluntary departure, involuntary departure (performance decline), or health crisis. None of those are better than a difficult conversation.\n\nYou're not demonstrating inability to handle the job. You're demonstrating that the *conditions* are beyond what any person can sustain. Those are completely different things.\n\nOne practical tip: write the conversation out in advance. Draft what you want to say. Practice it with your husband. Having the words ready dramatically reduces the anxiety of the conversation itself."]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-027",
+        "children": ["node-029"]
+      },
+      "node-029": {
+        "id": "node-029",
+        "message": {
+          "id": "msg-029",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700200840.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["You're right. I think I've been avoiding the conversation because I'm afraid of the answer. I also love hiking and being outdoors — I haven't done that in months and I think that's part of why I feel so disconnected from myself. Is it silly to think getting back to hobbies could actually help with burnout?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-028",
+        "children": ["node-030"]
+      },
+      "node-030": {
+        "id": "node-030",
+        "message": {
+          "id": "msg-030",
+          "author": { "role": "assistant", "metadata": {} },
+          "create_time": 1700200960.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Not silly at all — it's actually one of the most evidence-backed interventions for burnout and anxiety. What you're describing is called 'identity erosion' — when work consumes so much of your life that the other parts of who you are (the hiker, the person who feels grounded outdoors) atrophy.\n\nResearch on burnout recovery consistently shows that restoration comes from activities that are:\n- **Physically engaging** (hiking qualifies perfectly)\n- **Absorbing but not demanding** (you're focused but not solving complex problems)\n- **Identity-affirming** (reconnecting with who you are outside work)\n\nNature specifically has a well-documented effect on cortisol levels and anxiety — there's a whole field called 'attention restoration theory' around this.\n\nHere's what I'd suggest: don't make hiking a reward for completing work. Schedule one hike this weekend as if it's a non-negotiable appointment. Even two hours. Notice how you feel afterward.\n\nThe reconnection to yourself is not peripheral to your burnout recovery — it's central to it. Your husband is probably right that boundaries are needed, and hiking is practicing a boundary: 'This time belongs to me.'"]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "metadata": { "model_slug": "gpt-4" }
+        },
+        "parent": "node-029",
+        "children": ["node-031"]
+      },
+      "node-031": {
+        "id": "node-031",
+        "message": {
+          "id": "msg-031",
+          "author": { "role": "user", "metadata": {} },
+          "create_time": 1700201100.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["I'm going to book that hike right now before I talk myself out of it. And I'll schedule the manager conversation for next week. Thank you — I feel a little less hopeless than when I started this conversation. I didn't expect to feel understood by an AI but here we are."]
+          },
+          "status": "finished_successfully",
+          "metadata": {}
+        },
+        "parent": "node-030",
+        "children": []
+      }
+    }
+  }
+]

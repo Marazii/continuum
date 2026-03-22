@@ -1,0 +1,30 @@
+/* Prevent horizontal overflow globally */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* Safe area insets for notched devices */
+.mobile-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.mobile-top-bar {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Minimum touch target utility */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Page body offset when mobile top/bottom bars are present */
+.mobile-page-body {
+  padding-top: 56px;   /* top bar height */
+  padding-bottom: 64px; /* bottom nav height */
+}

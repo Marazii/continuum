@@ -1,0 +1,45 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { api } from '@/lib/api-client';
+
+/**
+ * /auth/callback
+ *
+ * Google OAuth redirects here with ?access_token=...&refresh_token=...&expires_in=...
+ * We grab the tokens, store them, then redirect to the dashboard.
+ */
+export default function OAuthCallbackPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const handled = useRef(false);
+
+  useEffect(() => {
+    if (handled.current) return;
+    handled.current = true;
+
+    const accessToken = searchParams.get('access_token');
+    const refreshToken = searchParams.get('refresh_token');
+
+    if (accessToken && refreshToken) {
+      // Store tokens
+      api.tokens.set(accessToken, refreshToken);
+      // Redirect to dashboard
+      router.replace('/dashboard');
+    } else {
+      // Missing tokens — something went wrong
+      const reason = searchParams.get('reason') || 'unknown';
+      router.replace(`/login?error=oauth_failed&reason=${reason}`);
+    }
+  }, [searchParams, router]);
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-950">
+      <div className="text-center space-y-4">
+        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-sm text-slate-400">Completing sign in...</p>
+      </div>
+    </div>
+  );
+}

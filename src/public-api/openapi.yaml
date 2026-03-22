@@ -1,0 +1,945 @@
+openapi: "3.0.3"
+info:
+  title: LMEF Public API
+  description: |
+    The LMEF (Layered Multi-dimensional Emotional Fingerprint) Public API v1 allows third-party
+    developers to create and retrieve LMEF profiles programmatically.
+
+    ## Authentication
+
+    All public API endpoints require an API key passed via one of the following methods:
+    - **Authorization header:** `Authorization: Bearer <api_key>`
+    - **Custom header:** `X-API-Key: <api_key>`
+
+    API keys can be created and managed via the developer portal endpoints (requires JWT authentication).
+
+    ## Rate Limiting
+
+    Rate limits are enforced per API key using a sliding window algorithm:
+
+    | Tier | Requests per minute |
+    |------|---------------------|
+    | `free` | 100 |
+    | `pro` | 1,000 |
+    | `enterprise` | 10,000 |
+
+    Rate limit information is returned in response headers:
+    - `X-RateLimit-Limit`: Maximum requests allowed in the window
+    - `X-RateLimit-Remaining`: Requests remaining in the current window
+    - `X-RateLimit-Reset`: Unix timestamp when the window resets
+
+    ## Versioning
+
+    This document describes API version **v1**. The base path for all public endpoints is `/api/public/v1`.
+    Developer portal endpoints (API key management) are available at `/api/v1/developer`.
+
+  version: "1.0.0"
+  contact:
+    name: LMEF API Support
+    email: api-support@lmef.io
+  license:
+    name: MIT
+
+servers:
+  - url: https://api.lmef.io/api/public/v1
+    description: Production public API base URL
+  - url: http://localhost:3000/api/public/v1
+    description: Local development public API base URL
+
+tags:
+  - name: profiles
+    description: LMEF profile operations via API key authentication
+  - name: api-keys
+    description: API key management (requires JWT authentication)
+
+security:
+  - ApiKeyBearer: []
+  - ApiKeyHeader: []
+
+paths:
+  # ─────────────────────────────────────────────
+  # Public Profile Endpoints (API key auth)
+  # ─────────────────────────────────────────────
+
+  /profiles:
+    post:
+      operationId: createProfile
+      summary: Create an LMEF profile
+      description: |
+        Creates a new LMEF profile associated with the authenticated API key owner's account.
+
+        All top-level profile fields are optional; you may submit any subset. The profile is
+        always created under the user account that owns the API key.
+      tags:
+        - profiles
+      security:
+        - ApiKeyBearer: []
+        - ApiKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicProfileCreateInput"
+            examples:
+              minimal:
+                summary: Minimal profile (no fields)
+                value: {}
+              full:
+                summary: Full profile with all sections
+                value:
+                  factual_profile:
+                    name: "Jane Doe"
+                    birth_year: 1990
+                    occupation: "Software Engineer"
+                  reasoning_style:
+                    approach: "analytical"
+                    risk_tolerance: "moderate"
+                  communication_profile:
+                    tone: "professional"
+                    verbosity: "concise"
+                  knowledge_graph:
+                    domains:
+                      - "technology"
+                      - "science"
+                  emotional_fingerprint:
+                    primary_emotions:
+                      - "curiosity"
+                      - "enthusiasm"
+                  privacy_metadata:
+                    data_sharing_consent: true
+      responses:
+        "201":
+          description: Profile created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+              example:
+                data:
+                  id: "550e8400-e29b-41d4-a716-446655440000"
+                  user_id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                  factual_profile:
+                    name: "Jane Doe"
+                    occupation: "Software Engineer"
+                  reasoning_style:
+                    approach: "analytical"
+                  communication_profile:
+                    tone: "professional"
+                  knowledge_graph: {}
+                  emotional_fingerprint: {}
+                  privacy_metadata: {}
+                  created_at: "2024-06-01T12:00:00.000Z"
+                  updated_at: "2024-06-01T12:00:00.000Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /profiles/{id}:
+    get:
+      operationId: getProfile
+      summary: Get an LMEF profile by ID
+      description: |
+        Retrieves an LMEF profile by its unique identifier.
+
+        Access is restricted to profiles owned by the user account associated with the
+        authenticated API key. Attempting to retrieve a profile owned by a different user
+        will result in a 404 response (not a 403, to avoid leaking information about
+        profile existence).
+      tags:
+        - profiles
+      security:
+        - ApiKeyBearer: []
+        - ApiKeyHeader: []
+      parameters:
+        - $ref: "#/components/parameters/ProfileId"
+      responses:
+        "200":
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+              example:
+                data:
+                  id: "550e8400-e29b-41d4-a716-446655440000"
+                  user_id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                  factual_profile:
+                    name: "Jane Doe"
+                  reasoning_style: {}
+                  communication_profile: {}
+                  knowledge_graph: {}
+                  emotional_fingerprint: {}
+                  privacy_metadata: {}
+                  created_at: "2024-06-01T12:00:00.000Z"
+                  updated_at: "2024-06-01T12:00:00.000Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ─────────────────────────────────────────────
+  # Developer Portal — API Key Management
+  # These paths are relative to /api/v1/developer
+  # and require JWT Bearer authentication
+  # ─────────────────────────────────────────────
+
+  /developer/api-keys:
+    post:
+      operationId: createApiKey
+      summary: Create a new API key
+      description: |
+        Creates a new API key for the authenticated user's account.
+
+        **Important:** The `raw_key` field in the response is shown **only once** and cannot
+        be retrieved again. Store it securely immediately after creation.
+
+        The key will be prefixed with `lmef_` for easy identification.
+      tags:
+        - api-keys
+      security:
+        - JwtBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyCreateInput"
+            examples:
+              basic:
+                summary: Basic free-tier key
+                value:
+                  name: "My App Integration"
+              pro_with_scopes:
+                summary: Pro key with custom scopes and expiry
+                value:
+                  name: "Production Key"
+                  tier: "pro"
+                  scopes:
+                    - "profiles:read"
+                    - "profiles:write"
+                  expires_at: "2025-12-31T23:59:59.000Z"
+      responses:
+        "201":
+          description: API key created successfully. The `raw_key` is shown only once.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyCreatedResponse"
+              example:
+                id: "7f3a9b1c-4d2e-4f8a-9c6b-1a2b3c4d5e6f"
+                key_prefix: "lmef_abc"
+                name: "My App Integration"
+                tier: "free"
+                scopes:
+                  - "profiles:read"
+                  - "profiles:write"
+                is_active: true
+                last_used_at: null
+                expires_at: null
+                created_at: "2024-06-01T12:00:00.000Z"
+                raw_key: "lmef_abc123def456789012345678901234567890ab"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    get:
+      operationId: listApiKeys
+      summary: List all API keys
+      description: |
+        Returns all API keys associated with the authenticated user's account.
+
+        Note that `raw_key` values are never returned in list responses. Only the `key_prefix`
+        (first 8 characters of the original key) is included for identification purposes.
+      tags:
+        - api-keys
+      security:
+        - JwtBearer: []
+      responses:
+        "200":
+          description: List of API keys retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyListResponse"
+              example:
+                data:
+                  - id: "7f3a9b1c-4d2e-4f8a-9c6b-1a2b3c4d5e6f"
+                    key_prefix: "lmef_abc"
+                    name: "My App Integration"
+                    tier: "free"
+                    scopes:
+                      - "profiles:read"
+                      - "profiles:write"
+                    is_active: true
+                    last_used_at: "2024-06-10T08:30:00.000Z"
+                    expires_at: null
+                    created_at: "2024-06-01T12:00:00.000Z"
+                  - id: "2c4e6a8b-0d1f-4e3c-8b7a-9d0e1f2a3b4c"
+                    key_prefix: "lmef_xyz"
+                    name: "Production Key"
+                    tier: "pro"
+                    scopes:
+                      - "profiles:read"
+                      - "profiles:write"
+                    is_active: true
+                    last_used_at: "2024-06-15T14:22:10.000Z"
+                    expires_at: "2025-12-31T23:59:59.000Z"
+                    created_at: "2024-06-05T09:00:00.000Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /developer/api-keys/{keyId}:
+    delete:
+      operationId: revokeApiKey
+      summary: Revoke an API key
+      description: |
+        Permanently deactivates an API key. Once revoked, the key can no longer be used
+        to authenticate API requests. This action cannot be undone.
+
+        Only the owner of the API key can revoke it.
+      tags:
+        - api-keys
+      security:
+        - JwtBearer: []
+      parameters:
+        - $ref: "#/components/parameters/ApiKeyId"
+      responses:
+        "204":
+          description: API key revoked successfully. No content returned.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  # ─────────────────────────────────────────────
+  # Security Schemes
+  # ─────────────────────────────────────────────
+  securitySchemes:
+    ApiKeyBearer:
+      type: http
+      scheme: bearer
+      description: |
+        Pass your LMEF API key as a Bearer token in the Authorization header.
+        Example: `Authorization: Bearer lmef_abc123...`
+
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: |
+        Alternatively, pass your LMEF API key directly in the X-API-Key header.
+        Example: `X-API-Key: lmef_abc123...`
+
+    JwtBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from the authentication endpoint (`/api/auth/login`).
+        Required for API key management endpoints.
+        Example: `Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`
+
+  # ─────────────────────────────────────────────
+  # Parameters
+  # ─────────────────────────────────────────────
+  parameters:
+    ProfileId:
+      name: id
+      in: path
+      required: true
+      description: The unique UUID identifier of the LMEF profile.
+      schema:
+        type: string
+        format: uuid
+      example: "550e8400-e29b-41d4-a716-446655440000"
+
+    ApiKeyId:
+      name: keyId
+      in: path
+      required: true
+      description: The unique UUID identifier of the API key to revoke.
+      schema:
+        type: string
+        format: uuid
+      example: "7f3a9b1c-4d2e-4f8a-9c6b-1a2b3c4d5e6f"
+
+  # ─────────────────────────────────────────────
+  # Schemas
+  # ─────────────────────────────────────────────
+  schemas:
+
+    # ── LMEF Profile Schemas ──────────────────
+
+    FactualProfile:
+      type: object
+      description: |
+        Factual, demographic, and biographical information about the subject.
+        All properties within this object are flexible and can include any
+        structured data relevant to the profile subject.
+      additionalProperties: true
+      example:
+        name: "Jane Doe"
+        birth_year: 1990
+        occupation: "Software Engineer"
+        location: "San Francisco, CA"
+
+    ReasoningStyle:
+      type: object
+      description: |
+        Describes how the subject processes information and makes decisions.
+        Includes attributes like analytical vs. intuitive thinking, risk tolerance,
+        decision-making patterns, etc.
+      additionalProperties: true
+      example:
+        approach: "analytical"
+        risk_tolerance: "moderate"
+        decision_speed: "deliberate"
+
+    CommunicationProfile:
+      type: object
+      description: |
+        Characterizes the subject's communication preferences and tendencies.
+        May include tone, verbosity, preferred channels, formality level, etc.
+      additionalProperties: true
+      example:
+        tone: "professional"
+        verbosity: "concise"
+        preferred_format: "bullet_points"
+
+    KnowledgeGraph:
+      type: object
+      description: |
+        Maps the subject's areas of expertise, interests, and knowledge domains.
+        May reference domain relationships, proficiency levels, and learning patterns.
+      additionalProperties: true
+      example:
+        domains:
+          - "technology"
+          - "science"
+        expertise_level:
+          technology: "expert"
+          science: "intermediate"
+
+    EmotionalFingerprint:
+      type: object
+      description: |
+        Captures the subject's emotional patterns, baseline affect, and characteristic
+        emotional responses. This is the core differentiator of the LMEF model.
+      additionalProperties: true
+      example:
+        primary_emotions:
+          - "curiosity"
+          - "enthusiasm"
+        emotional_stability: "high"
+        empathy_index: 0.78
+
+    PrivacyMetadata:
+      type: object
+      description: |
+        Metadata about data usage consent, sharing preferences, and privacy settings
+        associated with this profile.
+      additionalProperties: true
+      example:
+        data_sharing_consent: true
+        anonymization_level: "partial"
+        retention_period_days: 365
+
+    PublicProfileCreateInput:
+      type: object
+      description: Input schema for creating a new LMEF profile via the public API.
+      properties:
+        factual_profile:
+          $ref: "#/components/schemas/FactualProfile"
+        reasoning_style:
+          $ref: "#/components/schemas/ReasoningStyle"
+        communication_profile:
+          $ref: "#/components/schemas/CommunicationProfile"
+        knowledge_graph:
+          $ref: "#/components/schemas/KnowledgeGraph"
+        emotional_fingerprint:
+          $ref: "#/components/schemas/EmotionalFingerprint"
+        privacy_metadata:
+          $ref: "#/components/schemas/PrivacyMetadata"
+      additionalProperties: false
+      example:
+        factual_profile:
+          name: "Jane Doe"
+          occupation: "Software Engineer"
+        reasoning_style:
+          approach: "analytical"
+        communication_profile:
+          tone: "professional"
+        emotional_fingerprint:
+          primary_emotions:
+            - "curiosity"
+
+    LmefProfile:
+      type: object
+      description: A complete LMEF profile record as stored and returned by the API.
+      required:
+        - id
+        - user_id
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the profile.
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        user_id:
+          type: string
+          format: uuid
+          description: ID of the user account that owns this profile.
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        factual_profile:
+          $ref: "#/components/schemas/FactualProfile"
+        reasoning_style:
+          $ref: "#/components/schemas/ReasoningStyle"
+        communication_profile:
+          $ref: "#/components/schemas/CommunicationProfile"
+        knowledge_graph:
+          $ref: "#/components/schemas/KnowledgeGraph"
+        emotional_fingerprint:
+          $ref: "#/components/schemas/EmotionalFingerprint"
+        privacy_metadata:
+          $ref: "#/components/schemas/PrivacyMetadata"
+        created_at:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp of when the profile was created.
+          example: "2024-06-01T12:00:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp of when the profile was last updated.
+          example: "2024-06-01T12:00:00.000Z"
+
+    ProfileResponse:
+      type: object
+      description: Standard wrapper for a single LMEF profile response.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/LmefProfile"
+
+    # ── API Key Schemas ───────────────────────
+
+    ApiKeyTier:
+      type: string
+      enum:
+        - free
+        - pro
+        - enterprise
+      description: |
+        The tier of the API key, which determines rate limits:
+        - `free`: 100 requests/minute
+        - `pro`: 1,000 requests/minute
+        - `enterprise`: 10,000 requests/minute
+      example: "free"
+
+    ApiKeyScopes:
+      type: array
+      items:
+        type: string
+        enum:
+          - "profiles:read"
+          - "profiles:write"
+      description: |
+        List of permission scopes granted to the API key.
+        - `profiles:read`: Allows GET operations on profiles
+        - `profiles:write`: Allows POST/PUT/PATCH/DELETE operations on profiles
+      example:
+        - "profiles:read"
+        - "profiles:write"
+
+    ApiKeyCreateInput:
+      type: object
+      description: Input schema for creating a new API key.
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: |
+            A human-readable label to identify this key. Use a descriptive name
+            that indicates the key's purpose or the application it belongs to.
+          example: "My Production App"
+        tier:
+          $ref: "#/components/schemas/ApiKeyTier"
+        scopes:
+          $ref: "#/components/schemas/ApiKeyScopes"
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Optional expiration date for the API key in ISO 8601 format.
+            If omitted, the key does not expire.
+          example: "2025-12-31T23:59:59.000Z"
+      additionalProperties: false
+
+    ApiKeyPublicView:
+      type: object
+      description: |
+        Public view of an API key record. The full raw key is never included;
+        only the first 8 characters (`key_prefix`) are exposed for identification.
+      required:
+        - id
+        - key_prefix
+        - name
+        - tier
+        - scopes
+        - is_active
+        - last_used_at
+        - expires_at
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier of the API key record.
+          example: "7f3a9b1c-4d2e-4f8a-9c6b-1a2b3c4d5e6f"
+        key_prefix:
+          type: string
+          maxLength: 8
+          description: |
+            The first 8 characters of the original raw API key, shown for easy
+            identification. Example: `lmef_abc`.
+          example: "lmef_abc"
+        name:
+          type: string
+          description: Human-readable label for this key.
+          example: "My Production App"
+        tier:
+          $ref: "#/components/schemas/ApiKeyTier"
+        scopes:
+          $ref: "#/components/schemas/ApiKeyScopes"
+        is_active:
+          type: boolean
+          description: Whether the API key is currently active. Revoked keys are inactive.
+          example: true
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Timestamp of the most recent successful authentication with this key.
+            `null` if the key has never been used.
+          example: "2024-06-10T08:30:00.000Z"
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Expiration timestamp of the key. `null` if the key has no expiration.
+          example: null
+        created_at:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp of when the key was created.
+          example: "2024-06-01T12:00:00.000Z"
+
+    ApiKeyCreatedResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiKeyPublicView"
+        - type: object
+          required:
+            - raw_key
+          properties:
+            raw_key:
+              type: string
+              description: |
+                The full raw API key value. **This is shown only once** upon creation
+                and cannot be retrieved again. Store it securely immediately.
+
+                The key format is: `lmef_` followed by 40 hex characters.
+              example: "lmef_abc123def456789012345678901234567890ab"
+      description: |
+        Response returned when an API key is successfully created. Includes all fields from
+        `ApiKeyPublicView` plus the `raw_key` which is only shown at creation time.
+
+    ApiKeyListResponse:
+      type: object
+      description: Wrapper object containing a list of API key public views.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKeyPublicView"
+
+    # ── Error Schemas ─────────────────────────
+
+    ErrorResponse:
+      type: object
+      description: Standard error response body.
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Human-readable error message.
+          example: "An unexpected error occurred."
+
+    ValidationErrorDetail:
+      type: object
+      description: A single Zod validation issue describing one field's validation failure.
+      required:
+        - code
+        - path
+        - message
+      properties:
+        code:
+          type: string
+          description: Zod error code (e.g., `invalid_type`, `too_small`, `invalid_enum_value`).
+          example: "too_small"
+        path:
+          type: array
+          items:
+            oneOf:
+              - type: string
+              - type: integer
+          description: JSON path to the field that failed validation.
+          example:
+            - "name"
+        message:
+          type: string
+          description: Human-readable description of the validation failure.
+          example: "String must contain at least 1 character(s)"
+        minimum:
+          type: number
+          description: Minimum value (present for `too_small` errors).
+          example: 1
+        maximum:
+          type: number
+          description: Maximum value (present for `too_big` errors).
+          example: 255
+        received:
+          type: string
+          description: The type that was received (present for `invalid_type` errors).
+          example: "undefined"
+        expected:
+          type: string
+          description: The type or value that was expected (present for `invalid_type` or `invalid_enum_value`).
+          example: "string"
+        options:
+          type: array
+          items:
+            type: string
+          description: Valid options (present for `invalid_enum_value` errors).
+          example:
+            - "free"
+            - "pro"
+            - "enterprise"
+
+    ValidationErrorResponse:
+      type: object
+      description: Error response returned when request body fails Zod schema validation.
+      required:
+        - error
+        - details
+      properties:
+        error:
+          type: string
+          description: High-level description of the validation failure.
+          example: "Validation failed"
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationErrorDetail"
+          description: Array of individual field-level validation issues.
+
+    RateLimitErrorResponse:
+      type: object
+      description: Error response returned when the API key has exceeded its rate limit.
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Description of the rate limit error.
+          example: "Rate limit exceeded. Please wait before retrying."
+        retry_after:
+          type: integer
+          description: Number of seconds to wait before retrying.
+          example: 42
+
+  # ─────────────────────────────────────────────
+  # Responses
+  # ─────────────────────────────────────────────
+  responses:
+
+    BadRequest:
+      description: The request was malformed or contained invalid syntax.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "Bad request. Please check your request body and try again."
+
+    Unauthorized:
+      description: |
+        Authentication credentials were missing or invalid.
+
+        Possible causes:
+        - No `Authorization` header or `X-API-Key` header provided
+        - The provided API key does not exist
+        - The JWT token is missing or malformed (for developer portal endpoints)
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+          description: Authentication challenge header.
+          example: 'Bearer realm="LMEF API"'
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            missing_key:
+              summary: No API key provided
+              value:
+                error: "Authentication required. Provide a valid API key."
+            invalid_key:
+              summary: Invalid API key
+              value:
+                error: "Invalid API key."
+            missing_jwt:
+              summary: No JWT token provided
+              value:
+                error: "Authentication required. Provide a valid JWT token."
+
+    Forbidden:
+      description: |
+        The API key is valid but access is denied.
+
+        Possible causes:
+        - The API key has been revoked (`is_active: false`)
+        - The API key has expired (`expires_at` is in the past)
+        - The API key does not have the required scope for this operation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            revoked:
+              summary: Key has been revoked
+              value:
+                error: "API key has been revoked."
+            expired:
+              summary: Key has expired
+              value:
+                error: "API key has expired."
+            insufficient_scope:
+              summary: Missing required scope
+              value:
+                error: "Insufficient scope. This operation requires 'profiles:write'."
+
+    NotFound:
+      description: The requested resource was not found or you do not have permission to access it.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "Profile not found."
+
+    ValidationError:
+      description: |
+        The request body failed schema validation.
+        The `details` array contains one entry per field that failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationErrorResponse"
+          example:
+            error: "Validation failed"
+            details:
+              - code: "too_small"
+                path:
+                  - "name"
+                message: "String must contain at least 1 character(s)"
+                minimum: 1
+              - code: "invalid_enum_value"
+                path:
+                  - "tier"
+                message: "Invalid enum value. Expected 'free' | 'pro' | 'enterprise', received 'basic'"
+                options:
+                  - "free"
+                  - "pro"
+                  - "enterprise"
+                received: "basic"
+
+    TooManyRequests:
+      description: |
+        The API key has exceeded its rate limit for the current time window.
+
+        Check the `X-RateLimit-*` response headers for details on when the limit resets.
+        Implement exponential backoff before retrying.
+      headers:
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+          description: Maximum number of requests allowed in the current window.
+          example: 100
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+          description: Number of requests remaining in the current window.
+          example: 0
+        X-RateLimit-Reset:
+          schema:
+            type: integer
+          description: Unix timestamp (seconds) when the rate limit window resets.
+          example: 1717243260
+        Retry-After:
+          schema:
+            type: integer
+          description: Number of seconds to wait before retrying.
+          example: 42
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RateLimitErrorResponse"
+          example:
+            error: "Rate limit exceeded. Please wait before retrying."
+            retry_after: 42
+
+    InternalServerError:
+      description: An unexpected error occurred on the server. Please try again later.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "An internal server error occurred. Please try again later."

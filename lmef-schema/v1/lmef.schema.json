@@ -1,0 +1,661 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lmef.dev/schemas/v1/lmef.schema.json",
+  "title": "LMEF Document",
+  "description": "Language Model Embedding Format v1.0 — Canonical schema for encoding cognitive and behavioral dimensions of a person to enable AI personalization continuity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lmef_version",
+    "schema_version",
+    "created_at",
+    "updated_at",
+    "subject_id",
+    "factual_profile",
+    "reasoning_style",
+    "communication_profile",
+    "knowledge_graph",
+    "emotional_fingerprint",
+    "privacy"
+  ],
+  "properties": {
+    "lmef_version": {
+      "type": "string",
+      "description": "Version of the LMEF specification this document conforms to.",
+      "pattern": "^1\\.\\d+\\.\\d+$",
+      "examples": ["1.0.0"]
+    },
+    "schema_version": {
+      "type": "string",
+      "description": "Exact schema version used to produce this document.",
+      "const": "1.0.0"
+    },
+    "subject_id": {
+      "type": "string",
+      "description": "Unique identifier for the subject of this LMEF document.",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "display_name": {
+      "type": "string",
+      "description": "Optional human-readable display name for the subject.",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "created_at": {
+      "type": "string",
+      "description": "ISO 8601 date-time when this document was first created.",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "description": "ISO 8601 date-time when this document was last updated.",
+      "format": "date-time"
+    },
+    "tags": {
+      "type": "array",
+      "description": "Optional free-form tags for categorization or filtering.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "uniqueItems": true
+    },
+    "factual_profile": {
+      "$ref": "#/definitions/factual_profile"
+    },
+    "reasoning_style": {
+      "$ref": "#/definitions/reasoning_style"
+    },
+    "communication_profile": {
+      "$ref": "#/definitions/communication_profile"
+    },
+    "knowledge_graph": {
+      "$ref": "#/definitions/knowledge_graph"
+    },
+    "emotional_fingerprint": {
+      "$ref": "#/definitions/emotional_fingerprint"
+    },
+    "privacy": {
+      "$ref": "#/definitions/privacy"
+    }
+  },
+  "definitions": {
+    "factual_profile": {
+      "type": "object",
+      "title": "Factual Profile",
+      "description": "Demographic and biographical facts about the subject.",
+      "additionalProperties": false,
+      "required": [
+        "age_range",
+        "location_context",
+        "occupation_domain",
+        "life_stage",
+        "languages"
+      ],
+      "properties": {
+        "age_range": {
+          "type": "object",
+          "description": "Approximate age range of the subject.",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120,
+              "description": "Minimum age in the range."
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120,
+              "description": "Maximum age in the range."
+            }
+          }
+        },
+        "location_context": {
+          "type": "object",
+          "description": "Geographic and environmental context of the subject.",
+          "additionalProperties": false,
+          "required": ["country", "timezone", "urban_rural"],
+          "properties": {
+            "country": {
+              "type": "string",
+              "description": "ISO 3166-1 alpha-2 or alpha-3 country code, or full country name.",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "timezone": {
+              "type": "string",
+              "description": "IANA timezone identifier (e.g. America/New_York).",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "urban_rural": {
+              "type": "string",
+              "description": "Characterization of the subject's living environment.",
+              "enum": ["urban", "suburban", "rural", "unknown"]
+            }
+          }
+        },
+        "occupation_domain": {
+          "type": "string",
+          "description": "Broad domain of the subject's primary occupation.",
+          "enum": [
+            "technology",
+            "healthcare",
+            "education",
+            "finance",
+            "legal",
+            "creative",
+            "science",
+            "business",
+            "government",
+            "other",
+            "unknown"
+          ]
+        },
+        "life_stage": {
+          "type": "string",
+          "description": "Current life/career stage of the subject.",
+          "enum": [
+            "student",
+            "early_career",
+            "mid_career",
+            "senior",
+            "retired",
+            "unknown"
+          ]
+        },
+        "languages": {
+          "type": "array",
+          "description": "Languages known by the subject with proficiency levels.",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "proficiency"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "BCP-47 language tag (e.g. en-US, fr, zh-TW).",
+                "minLength": 2,
+                "maxLength": 35
+              },
+              "proficiency": {
+                "type": "string",
+                "description": "Self-assessed proficiency level.",
+                "enum": ["native", "fluent", "intermediate", "basic"]
+              }
+            }
+          }
+        },
+        "education_level": {
+          "type": "string",
+          "description": "Highest completed level of formal education.",
+          "enum": [
+            "high_school",
+            "undergraduate",
+            "graduate",
+            "postgraduate",
+            "vocational",
+            "unknown"
+          ]
+        },
+        "family_context": {
+          "type": "object",
+          "description": "Optional family and relationship context.",
+          "additionalProperties": false,
+          "required": ["relationship_status", "has_dependents"],
+          "properties": {
+            "relationship_status": {
+              "type": "string",
+              "description": "Current relationship status.",
+              "enum": [
+                "single",
+                "partnered",
+                "married",
+                "separated",
+                "divorced",
+                "widowed",
+                "unknown"
+              ]
+            },
+            "has_dependents": {
+              "type": "boolean",
+              "description": "Whether the subject has dependents (children, elderly parents, etc.)."
+            }
+          }
+        }
+      }
+    },
+    "reasoning_style": {
+      "type": "object",
+      "title": "Reasoning Style",
+      "description": "Cognitive and reasoning patterns that characterize how the subject thinks and decides.",
+      "additionalProperties": false,
+      "required": [
+        "primary_mode",
+        "structure_preference",
+        "evidence_threshold",
+        "abstraction_level",
+        "decision_pattern"
+      ],
+      "properties": {
+        "primary_mode": {
+          "type": "string",
+          "description": "Dominant cognitive mode used when processing problems.",
+          "enum": ["analytical", "intuitive", "systematic", "creative", "pragmatic"]
+        },
+        "structure_preference": {
+          "type": "string",
+          "description": "Preference for organization and structure in thinking and work.",
+          "enum": [
+            "highly_structured",
+            "moderately_structured",
+            "flexible",
+            "unstructured"
+          ]
+        },
+        "evidence_threshold": {
+          "type": "string",
+          "description": "How much evidence the subject requires before accepting a claim.",
+          "enum": ["anecdotal", "balanced", "data_driven", "empirical"]
+        },
+        "abstraction_level": {
+          "type": "string",
+          "description": "Preferred level of abstraction when reasoning about problems.",
+          "enum": ["concrete", "mixed", "abstract"]
+        },
+        "decision_pattern": {
+          "type": "string",
+          "description": "Characteristic approach to making decisions.",
+          "enum": ["deliberate", "spontaneous", "collaborative", "autonomous"]
+        },
+        "risk_tolerance": {
+          "type": "string",
+          "description": "Willingness to accept risk and uncertainty.",
+          "enum": ["averse", "cautious", "moderate", "tolerant", "seeking"]
+        },
+        "contrarian_tendency": {
+          "type": "number",
+          "description": "Degree to which the subject tends to question consensus (0 = conformist, 1 = strongly contrarian).",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "communication_profile": {
+      "type": "object",
+      "title": "Communication Profile",
+      "description": "Preferences and patterns governing how the subject communicates and receives information.",
+      "additionalProperties": false,
+      "required": [
+        "formality",
+        "verbosity",
+        "directness",
+        "preferred_formats",
+        "feedback_style"
+      ],
+      "properties": {
+        "formality": {
+          "type": "string",
+          "description": "Preferred level of formality in communication.",
+          "enum": ["informal", "casual", "neutral", "professional", "formal"]
+        },
+        "verbosity": {
+          "type": "string",
+          "description": "Preferred length and detail of responses.",
+          "enum": ["terse", "concise", "balanced", "detailed", "exhaustive"]
+        },
+        "directness": {
+          "type": "string",
+          "description": "Preferred communication style on the indirect-to-direct spectrum.",
+          "enum": ["indirect", "diplomatic", "neutral", "direct", "blunt"]
+        },
+        "preferred_formats": {
+          "type": "array",
+          "description": "List of content formats the subject prefers for receiving information.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "prose",
+              "bullet_points",
+              "numbered_lists",
+              "tables",
+              "code",
+              "diagrams",
+              "examples"
+            ]
+          }
+        },
+        "feedback_style": {
+          "type": "string",
+          "description": "Preferred style of feedback when receiving critique or correction.",
+          "enum": ["gentle", "constructive", "direct", "critical", "socratic"]
+        },
+        "humor_receptivity": {
+          "type": "string",
+          "description": "Openness to humor and levity in interactions.",
+          "enum": ["none", "light", "moderate", "high"]
+        },
+        "jargon_comfort": {
+          "type": "object",
+          "description": "Comfort level with specialized terminology.",
+          "additionalProperties": false,
+          "required": ["technical", "domain_specific"],
+          "properties": {
+            "technical": {
+              "type": "boolean",
+              "description": "Whether the subject is comfortable with general technical jargon."
+            },
+            "domain_specific": {
+              "type": "boolean",
+              "description": "Whether the subject is comfortable with domain-specific jargon relevant to their field."
+            }
+          }
+        }
+      }
+    },
+    "knowledge_graph": {
+      "type": "object",
+      "title": "Knowledge Graph",
+      "description": "Map of the subject's knowledge domains, depth, and cross-domain connections.",
+      "additionalProperties": false,
+      "required": ["domains", "depth_map", "cross_domain_connections"],
+      "properties": {
+        "domains": {
+          "type": "array",
+          "description": "List of knowledge domains the subject has engagement with.",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "category", "keywords", "confidence"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the knowledge domain.",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "category": {
+                "type": "string",
+                "description": "Depth level of the subject's engagement with this domain.",
+                "enum": ["expert", "advanced", "intermediate", "beginner", "curious"]
+              },
+              "keywords": {
+                "type": "array",
+                "description": "Representative keywords or concepts within this domain.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "confidence": {
+                "type": "number",
+                "description": "Confidence score in the domain category assessment (0 = low, 1 = high).",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        "depth_map": {
+          "type": "object",
+          "description": "Flat map of domain names to depth levels for quick lookup.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["expert", "advanced", "intermediate", "beginner"]
+          }
+        },
+        "cross_domain_connections": {
+          "type": "array",
+          "description": "Connections between domains that the subject recognizes or leverages.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["domain_a", "domain_b", "connection_type", "strength"],
+            "properties": {
+              "domain_a": {
+                "type": "string",
+                "description": "First domain in the connection.",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "domain_b": {
+                "type": "string",
+                "description": "Second domain in the connection.",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "connection_type": {
+                "type": "string",
+                "description": "Nature of the relationship between the two domains.",
+                "enum": ["analogy", "application", "methodology", "theory", "practice"]
+              },
+              "strength": {
+                "type": "number",
+                "description": "Strength of the connection (0 = weak, 1 = strong).",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        "known_blindspots": {
+          "type": "array",
+          "description": "Domains or areas where the subject acknowledges limited knowledge.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "learning_velocity": {
+          "type": "string",
+          "description": "General pace at which the subject acquires new knowledge.",
+          "enum": ["slow", "moderate", "fast", "variable"]
+        }
+      }
+    },
+    "emotional_fingerprint": {
+      "type": "object",
+      "title": "Emotional Fingerprint",
+      "description": "Emotional and motivational patterns that influence the subject's engagement and wellbeing.",
+      "additionalProperties": false,
+      "required": [
+        "stress_triggers",
+        "motivation_drivers",
+        "engagement_patterns",
+        "cognitive_load_tolerance"
+      ],
+      "properties": {
+        "stress_triggers": {
+          "type": "array",
+          "description": "Conditions or situations that commonly induce stress for the subject.",
+          "minItems": 0,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "ambiguity",
+              "conflict",
+              "time_pressure",
+              "social_pressure",
+              "failure",
+              "uncertainty",
+              "overload"
+            ]
+          }
+        },
+        "motivation_drivers": {
+          "type": "array",
+          "description": "Core motivations that energize and sustain the subject's engagement.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "mastery",
+              "purpose",
+              "autonomy",
+              "connection",
+              "recognition",
+              "security",
+              "novelty",
+              "impact"
+            ]
+          }
+        },
+        "engagement_patterns": {
+          "type": "object",
+          "description": "Patterns related to when and how the subject engages most effectively.",
+          "additionalProperties": false,
+          "required": ["peak_hours", "session_length", "context_switching"],
+          "properties": {
+            "peak_hours": {
+              "type": "array",
+              "description": "Times of day when the subject is most cognitively engaged.",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "early_morning",
+                  "morning",
+                  "afternoon",
+                  "evening",
+                  "night"
+                ]
+              }
+            },
+            "session_length": {
+              "type": "string",
+              "description": "Preferred or typical length of focused work sessions.",
+              "enum": ["micro", "short", "medium", "long", "variable"]
+            },
+            "context_switching": {
+              "type": "string",
+              "description": "Frequency and ease of switching between different tasks or topics.",
+              "enum": ["low", "moderate", "high"]
+            }
+          }
+        },
+        "cognitive_load_tolerance": {
+          "type": "string",
+          "description": "How well the subject handles high volumes of information or complex tasks simultaneously.",
+          "enum": ["low", "moderate", "high", "adaptive"]
+        },
+        "emotional_expression": {
+          "type": "string",
+          "description": "Degree to which the subject expresses emotions in interactions.",
+          "enum": ["reserved", "measured", "open", "expressive"]
+        },
+        "conflict_response": {
+          "type": "string",
+          "description": "Characteristic approach to navigating interpersonal or ideological conflict.",
+          "enum": [
+            "avoidant",
+            "accommodating",
+            "compromising",
+            "collaborative",
+            "assertive"
+          ]
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "title": "Privacy",
+      "description": "Consent, data governance, and privacy controls for this LMEF document.",
+      "additionalProperties": false,
+      "required": [
+        "consent_version",
+        "data_sensitivity",
+        "sharing_permissions",
+        "retention_policy"
+      ],
+      "properties": {
+        "consent_version": {
+          "type": "string",
+          "description": "Semantic version of the consent agreement the subject agreed to.",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "data_sensitivity": {
+          "type": "string",
+          "description": "Classification of the sensitivity level of this document's contents.",
+          "enum": ["public", "internal", "confidential", "restricted"]
+        },
+        "sharing_permissions": {
+          "type": "object",
+          "description": "Explicit permissions controlling how this document may be used or shared.",
+          "additionalProperties": false,
+          "required": [
+            "allow_model_training",
+            "allow_cross_session",
+            "allow_third_party",
+            "anonymization_required"
+          ],
+          "properties": {
+            "allow_model_training": {
+              "type": "boolean",
+              "description": "Whether this document may be used to train or fine-tune AI models."
+            },
+            "allow_cross_session": {
+              "type": "boolean",
+              "description": "Whether this document may persist and be referenced across multiple AI sessions."
+            },
+            "allow_third_party": {
+              "type": "boolean",
+              "description": "Whether this document may be shared with third-party services or providers."
+            },
+            "anonymization_required": {
+              "type": "boolean",
+              "description": "Whether subject_id and identifying fields must be anonymized before any sharing."
+            }
+          }
+        },
+        "retention_policy": {
+          "type": "object",
+          "description": "Rules governing how long and in what form this document is retained.",
+          "additionalProperties": false,
+          "required": ["max_days", "auto_purge", "export_format"],
+          "properties": {
+            "max_days": {
+              "type": "integer",
+              "description": "Maximum number of days this document should be retained.",
+              "minimum": 1
+            },
+            "auto_purge": {
+              "type": "boolean",
+              "description": "Whether this document should be automatically deleted after max_days."
+            },
+            "export_format": {
+              "type": "string",
+              "description": "Format to use when exporting this document.",
+              "enum": ["lmef", "json", "csv"]
+            }
+          }
+        },
+        "gdpr_applicable": {
+          "type": "boolean",
+          "description": "Whether GDPR regulations apply to this document and its subject."
+        },
+        "ccpa_applicable": {
+          "type": "boolean",
+          "description": "Whether CCPA regulations apply to this document and its subject."
+        },
+        "last_consent_date": {
+          "type": "string",
+          "description": "ISO 8601 date when the subject last gave or renewed consent.",
+          "format": "date"
+        }
+      }
+    }
+  }
+}

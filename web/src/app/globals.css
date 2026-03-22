@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Navy/charcoal dark base */
+  --color-navy-950: #0B0F1A;
+  --color-navy-900: #0F1420;
+  --color-navy-800: #151B2B;
+  --color-navy-700: #1C2438;
+  --color-navy-600: #253047;
+
+  /* Glass surfaces */
+  --color-glass: rgba(255, 255, 255, 0.03);
+  --color-glass-border: rgba(255, 255, 255, 0.08);
+  --color-glass-hover: rgba(255, 255, 255, 0.06);
+
+  /* Text */
+  --color-text-primary: #F0F2F5;
+  --color-text-secondary: #8B95A5;
+  --color-text-muted: #5A6478;
+
+  /* Accent gradient endpoints */
+  --color-accent-blue: #3B82F6;
+  --color-accent-violet: #8B5CF6;
+  --color-accent-cyan: #06B6D4;
+
+  /* LMEF dimension colors */
+  --color-dim-factual: #3B82F6;
+  --color-dim-reasoning: #8B5CF6;
+  --color-dim-communication: #06B6D4;
+  --color-dim-knowledge: #F59E0B;
+  --color-dim-emotional: #F43F5E;
+
+  /* Sensitivity colors */
+  --color-sens-health: #EF4444;
+  --color-sens-political: #F97316;
+  --color-sens-financial: #EAB308;
+  --color-sens-relationships: #3B82F6;
+  --color-sens-religious: #A855F7;
+
+  /* Status */
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-error: #EF4444;
+  --color-info: #3B82F6;
+
+  /* Fonts */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Animations */
+  --animate-pulse-sync: pulse-sync 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-glow: glow 2s ease-in-out infinite alternate;
+  --animate-spin-slow: spin 3s linear infinite;
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-slide-up: slide-up 0.3s ease-out;
+}
+
+/* Keyframes */
+@keyframes pulse-sync {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes glow {
+  from { box-shadow: 0 0 12px rgba(59, 130, 246, 0.3), 0 0 24px rgba(139, 92, 246, 0.15); }
+  to { box-shadow: 0 0 20px rgba(59, 130, 246, 0.5), 0 0 40px rgba(139, 92, 246, 0.25); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@layer utilities {
+  /* Glass morphism base */
+  .glass {
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .glass-hover {
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .glass-hover:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  /* Gradient text utility */
+  .gradient-text {
+    background: linear-gradient(135deg, #3B82F6, #8B5CF6, #06B6D4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .gradient-text-accent {
+    background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Glow effects for active persona borders */
+  .glow-border {
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.3), 0 0 24px rgba(139, 92, 246, 0.15);
+  }
+
+  .glow-border-active {
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+
+  /* Smooth page transitions */
+  .page-enter {
+    animation: fade-in 0.3s ease-out, slide-up 0.3s ease-out;
+  }
+
+  /* Focus ring utility */
+  .focus-ring {
+    outline: none;
+  }
+
+  .focus-ring:focus-visible {
+    box-shadow: 0 0 0 2px #0B0F1A, 0 0 0 4px #3B82F6;
+  }
+}
+
+/* Scrollbar styling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Body defaults */
+body {
+  background: #0B0F1A;
+  color: #F0F2F5;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+

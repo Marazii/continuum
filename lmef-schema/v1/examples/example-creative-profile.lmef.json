@@ -1,0 +1,73 @@
+{
+  "lmef_version": "1.0",
+  "schema_version": "1.0",
+  "created_at": "2024-02-20T11:15:00Z",
+  "subject_id": "subj-creative-002",
+  "subject_type": "human",
+  "issuer": "continuum-platform",
+  "ttl_days": 180,
+  "factual_profile": {
+    "native_language": "Spanish",
+    "additional_languages": ["English", "French", "Italian"],
+    "age_range": "25_34",
+    "education_level": "undergraduate",
+    "professional_domains": ["graphic_design", "creative_writing", "marketing"],
+    "geographic_context": "ES",
+    "cultural_background": "Latin European"
+  },
+  "reasoning_style": {
+    "primary_mode": "analogical",
+    "abstraction_level": 0.6,
+    "certainty_expression": "exploratory",
+    "evidence_weighting": "experiential",
+    "risk_orientation": "risk_tolerant",
+    "structured_thinking_score": 0.3,
+    "novelty_preference": 0.95
+  },
+  "communication_profile": {
+    "formality_default": "casual",
+    "verbosity_level": "balanced",
+    "preferred_formats": ["prose", "bullet_points", "diagrams", "mixed"],
+    "humor_tolerance": 0.9,
+    "metaphor_affinity": 0.95,
+    "directness_score": 0.5,
+    "interruption_tolerance": "high",
+    "preferred_response_length_tokens": 400
+  },
+  "knowledge_graph": {
+    "core_domains": ["visual_design", "storytelling", "brand_strategy"],
+    "depth_map": {
+      "visual_design": 0.88,
+      "storytelling": 0.82,
+      "brand_strategy": 0.7,
+      "typography": 0.75,
+      "color_theory": 0.8
+    },
+    "adjacent_domains": ["photography", "film_production", "copywriting", "social_media"],
+    "blind_spots": ["backend_engineering", "financial_modeling", "regulatory_compliance"],
+    "interdisciplinary_links": [
+      { "from": "visual_design", "to": "storytelling", "strength": 0.85 },
+      { "from": "storytelling", "to": "brand_strategy", "strength": 0.78 },
+      { "from": "color_theory", "to": "visual_design", "strength": 0.92 }
+    ]
+  },
+  "emotional_fingerprint": {
+    "baseline_valence": 0.6,
+    "arousal_default": 0.7,
+    "empathy_score": 0.85,
+    "frustration_threshold": 0.45,
+    "curiosity_drive": 0.88,
+    "stress_response_style": "engagement",
+    "dominant_affect_tags": ["enthusiastic", "expressive", "empathetic", "spontaneous", "playful"]
+  },
+  "privacy": {
+    "consent_level": "pseudonymous",
+    "data_sensitivity": "internal",
+    "retention_policy": "30_days",
+    "anonymization_applied": true,
+    "fields_redacted": ["factual_profile.geographic_context", "factual_profile.cultural_background"],
+    "gdpr_applicable": true,
+    "jurisdiction": "EU",
+    "encryption_at_rest": true
+  }
+}

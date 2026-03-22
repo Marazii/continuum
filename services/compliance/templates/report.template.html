@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compliance Report — {{orgName}}</title>
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 10pt;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    body {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      color: #1a1a2e;
+      background: #ffffff;
+      line-height: 1.5;
+    }
+
+    /* ─── Print Layout ──────────────────────────────────────────────────────── */
+    @page {
+      size: A4;
+      margin: 18mm 15mm 22mm 15mm;
+
+      @top-center {
+        content: "CONFIDENTIAL — EnterpriseShield Compliance Report";
+        font-size: 7pt;
+        color: #888;
+        font-family: Helvetica, Arial, sans-serif;
+      }
+
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-size: 7pt;
+        color: #888;
+        font-family: Helvetica, Arial, sans-serif;
+      }
+
+      @bottom-left {
+        content: "Report ID: {{reportId}}";
+        font-size: 7pt;
+        color: #888;
+        font-family: Helvetica, Arial, sans-serif;
+      }
+    }
+
+    @media print {
+      .page-break-before { page-break-before: always; }
+      .page-break-after  { page-break-after: always; }
+      .no-break          { page-break-inside: avoid; }
+    }
+
+    /* ─── Colour Tokens ─────────────────────────────────────────────────────── */
+    :root {
+      --primary:        #0f3460;
+      --primary-light:  #1a4f8a;
+      --accent:         #e94560;
+      --accent-soft:    #fdeaea;
+      --surface:        #f4f6fb;
+      --border:         #d4dae8;
+      --text-muted:     #6b7280;
+      --text-secondary: #374151;
+      --success:        #059669;
+      --warning:        #d97706;
+      --danger:         #dc2626;
+      --badge-gdpr-bg:  #dbeafe;
+      --badge-gdpr-fg:  #1e40af;
+      --badge-ccpa-bg:  #fef3c7;
+      --badge-ccpa-fg:  #92400e;
+    }
+
+    /* ─── Cover Page ────────────────────────────────────────────────────────── */
+    .cover {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 247mm;
+      padding: 12mm 10mm 10mm;
+      background: linear-gradient(160deg, var(--primary) 0%, var(--primary-light) 60%, #16213e 100%);
+      color: #ffffff;
+      border-radius: 4px;
+    }
+
+    .cover-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .cover-logo {
+      font-size: 14pt;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .cover-logo span {
+      color: var(--accent);
+    }
+
+    .cover-badges {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cover-badge {
+      font-size: 7pt;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .cover-badge--gdpr {
+      background: var(--badge-gdpr-bg);
+      color: var(--badge-gdpr-fg);
+    }
+
+    .cover-badge--ccpa {
+      background: var(--badge-ccpa-bg);
+      color: var(--badge-ccpa-fg);
+    }
+
+    .cover-body {
+      text-align: center;
+      padding: 20mm 0 15mm;
+    }
+
+    .cover-eyebrow {
+      font-size: 8pt;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.55);
+      margin-bottom: 10px;
+    }
+
+    .cover-title {
+      font-size: 26pt;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+
+    .cover-subtitle {
+      font-size: 13pt;
+      font-weight: 300;
+      color: rgba(255,255,255,0.80);
+      margin-bottom: 20px;
+    }
+
+    .cover-divider {
+      width: 60px;
+      height: 3px;
+      background: var(--accent);
+      margin: 0 auto 22px;
+      border-radius: 2px;
+    }
+
+    .cover-org {
+      font-size: 11pt;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .cover-period {
+      font-size: 9pt;
+      color: rgba(255,255,255,0.65);
+      margin-top: 4px;
+    }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 7.5pt;
+      color: rgba(255,255,255,0.50);
+      border-top: 1px solid rgba(255,255,255,0.15);
+      padding-top: 10px;
+    }
+
+    .cover-footer-col p + p {
+      margin-top: 2px;
+    }
+
+    .cover-confidential {
+      display: inline-block;
+      padding: 3px 10px;
+      border: 1px solid rgba(255,255,255,0.30);
+      border-radius: 3px;
+      font-size: 7pt;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.55);
+      margin-top: 4px;
+    }
+
+    /* ─── TOC ───────────────────────────────────────────────────────────────── */
+    .toc {
+      padding: 10mm 8mm;
+    }
+
+    .toc-title {
+      font-size: 14pt;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 6mm;
+      padding-bottom: 3mm;
+      border-bottom: 2px solid var(--primary);
+    }
+
+    .toc-list {
+      list-style: none;
+    }
+
+    .toc-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dotted var(--border);
+      font-size: 9.5pt;
+    }
+
+    .toc-item:last-child {
+      border-bottom: none;
+    }
+
+    .toc-item-number {
+      font-weight: 700;
+      color: var(--primary);
+      margin-right: 8px;
+      min-width: 20px;
+    }
+
+    .toc-item-title {
+      flex: 1;
+      color: var(--text-secondary);
+    }
+
+    .toc-item-dots {
+      flex: 1;
+      border-bottom: 1px dotted #ccc;
+      margin: 0 6px 3px;
+    }
+
+    .toc-item-page {
+      color: var(--text-muted);
+      font-size: 8.5pt;
+    }
+
+    /* ─── Section Wrapper ───────────────────────────────────────────────────── */
+    .section {
+      padding: 10mm 8mm 6mm;
+    }
+
+    .section + .section {
+      border-top: 1px solid var(--border);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6mm;
+    }
+
+    .section-number {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 10pt;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-size: 14pt;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .section-subtitle {
+      font-size: 8pt;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ─── Summary Cards ─────────────────────────────────────────────────────── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 8mm;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .summary-card__value {
+      font-size: 20pt;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .summary-card__value--accent {
+      color: var(--accent);
+    }
+
+    .summary-card__value--success {
+      color: var(--success);
+    }
+
+    .summary-card__value--warning {
+      color: var(--warning);
+    }
+
+    .summary-card__label {
+      font-size: 7.5pt;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* ─── Info Grid (key-value pairs) ───────────────────────────────────────── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 20px;
+    }
+
+    .info-grid--3col {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .info-row {
+      display: flex;
+      flex-direction: column;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .info-row__label {
+      font-size: 7pt;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+
+    .info-row__value {
+      font-size: 9pt;
+      color: var(--text-secondary);
+    }
+
+    .info-row__value--mono {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 8pt;
+    }
+
+    /* ─── Tables ────────────────────────────────────────────────────────────── */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.5pt;
+      margin-bottom: 6mm;
+    }
+
+    .data-table thead tr {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .data-table thead th {
+      padding: 7px 10px;
+      text-align: left;
+      font-weight: 700;
+      font-size: 7.5pt;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .data-table tbody tr:nth-child(even) {
+      background: var(--surface);
+    }
+
+    .data-table tbody tr:hover {
+      background: #eef2ff;
+    }
+
+    .data-table tbody td {
+      padding: 6px 10px;
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+
+    .data-table tfoot tr {
+      background: var(--surface);
+      border-top: 2px solid var(--border);
+    }
+
+    .data-table tfoot td {
+      padding: 6px 10px;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 8.5pt;
+    }
+
+    /* ─── Badges / Pills ────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-size: 7pt;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      vertical-align: middle;
+    }
+
+    .badge--primary   { background: #dbeafe; color: #1e40af; }
+    .badge--success   { background: #d1fae5; color: #065f46; }
+    .badge--warning   { background: #fef3c7; color: #92400e; }
+    .badge--danger    { background: #fee2e2; color: #991b1b; }
+    .badge--neutral   { background: #f3f4f6; color: #374151; }
+    .badge--muted     { background: #e5e7eb; color: #6b7280; }
+
+    .badge + .badge {
+      margin-left: 3px;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+
+    /* ─── Consent Status Indicator ──────────────────────────────────────────── */
+    .consent-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 8pt;
+      font-weight: 600;
+    }
+
+    .consent-indicator::before {
+      content: '';
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .consent-indicator--given::before   { background: var(--success); }
+    .consent-indicator--withdrawn::before { background: var(--danger); }
+    .consent-indicator--none::before    { background: #9ca3af; }
+
+    /* ─── Alert / Notice Boxes ──────────────────────────────────────────────── */
+    .alert {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border-left: 4px solid;
+      margin-bottom: 6mm;
+      font-size: 8.5pt;
+    }
+
+    .alert--info {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+
+    .alert--warning {
+      background: #fffbeb;
+      border-color: var(--warning);
+      color: #92400e;
+    }
+
+    .alert--danger {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #991b1b;
+    }
+
+    .alert--success {
+      background: #ecfdf5;
+      border-color: var(--success);
+      color: #065f46;
+    }
+
+    .alert__title {
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    /* ─── Sub-section Heading ───────────────────────────────────────────────── */
+    .subsection-title {
+      font-size: 10pt;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 5mm 0 3mm;
+      padding-bottom: 2mm;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ─── Article 30 record layout ──────────────────────────────────────────── */
+    .article30-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 6mm;
+    }
+
+    .article30-box__field {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 4px 12px;
+      padding: 5px 0;
+      border-bottom: 1px dotted var(--border);
+      align-items: baseline;
+    }
+
+    .article30-box__field:last-child {
+      border-bottom: none;
+    }
+
+    .article30-box__key {
+      font-size: 7.5pt;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .article30-box__val {
+      font-size: 8.5pt;
+      color: var(--text-secondary);
+    }
+
+    /* ─── Progress Bar ──────────────────────────────────────────────────────── */
+    .progress-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .progress-bar__fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--primary);
+    }
+
+    .progress-bar__fill--success { background: var(--success); }
+    .progress-bar__fill--warning { background: var(--warning); }
+    .progress-bar__fill--danger  { background: var(--accent); }
+
+    /* ─── Data Subject Card ─────────────────────────────────────────────────── */
+    .subject-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 5px;
+    }
+
+    .subject-card__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .subject-card__email {
+      font-size: 9pt;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .subject-card__id {
+      font-size: 7pt;
+      color: var(--text-muted);
+      font-family: 'Courier New', monospace;
+      margin-top: 1px;
+    }
+
+    .subject-card__body {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px 12px;
+    }
+
+    .subject-card__field label {
+      display: block;
+      font-size: 7pt;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+    }
+
+    .subject-card__field span {
+      font-size: 8.5pt;
+      color: var(--text-secondary);
+    }
+
+    /* ─── Model Processing Cards ────────────────────────────────────────────── */
+    .model-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin-bottom: 5px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .model-card__name {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .model-card__meta {
+      font-size: 7.5pt;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .model-card__stat-label {
+      font-size: 6.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .model-card__stat-value {
+      font-size: 11pt;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    /* ─── Deletion Records ──────────────────────────────────────────────────── */
+    .deletion-entry {
+      display: grid;
+      grid-template-columns: 140px 1fr 100px;
+      gap: 4px 10px;
+      padding: 6px 0;
+      border-bottom: 1px dotted var(--border);
+      align-items: baseline;
+      font-size: 8.5pt;
+    }
+
+    .deletion-entry:last-child { border-bottom: none; }
+
+    .deletion-entry__id {
+      font-family: 'Courier New', monospace;
+      font-size: 7.5pt;
+      color: var(--text-muted);
+    }
+
+    .deletion-entry__detail {
+      color: var(--text-secondary);
+    }
+
+    .deletion-entry__date {
+      font-size: 7.5pt;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* ─── CCPA Section ──────────────────────────────────────────────────────── */
+    .ccpa-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 6mm;
+    }
+
+    .ccpa-card {
+      background: var(--badge-ccpa-bg);
+      border: 1px solid #fcd34d;
+      border-radius: 5px;
+      padding: 10px 14px;
+    }
+
+    .ccpa-card__title {
+      font-size: 8pt;
+      font-weight: 700;
+      color: var(--badge-ccpa-fg);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    /* ─── Signature / Footer Block ──────────────────────────────────────────── */
+    .report-footer {
+      margin-top: 10mm;
+      padding: 8mm;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    .report-footer__col-title {
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .report-footer__sig-line {
+      border-bottom: 1px solid #9ca3af;
+      height: 30px;
+      margin-bottom: 4px;
+    }
+
+    .report-footer__sig-label {
+      font-size: 7pt;
+      color: var(--text-muted);
+    }
+
+    /* ─── Watermark ─────────────────────────────────────────────────────────── */
+    .watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-45deg);
+      font-size: 70pt;
+      font-weight: 900;
+      color: rgba(15, 52, 96, 0.04);
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 0;
+      letter-spacing: 10px;
+      text-transform: uppercase;
+    }
+
+    /* ─── Utility ───────────────────────────────────────────────────────────── */
+    .mt-2  { margin-top: 2mm; }
+    .mt-4  { margin-top: 4mm; }
+    .mt-6  { margin-top: 6mm; }
+    .mb-2  { margin-bottom: 2mm; }
+    .mb-4  { margin-bottom: 4mm; }
+    .mb-6  { margin-bottom: 6mm; }
+    .text-muted    { color: var(--text-muted); }
+    .text-sm       { font-size: 8pt; }
+    .text-xs       { font-size: 7pt; }
+    .font-mono     { font-family: 'Courier New', monospace; }
+    .font-bold     { font-weight: 700; }
+    .text-right    { text-align: right; }
+    .text-center   { text-align: center; }
+    .full-width    { width: 100%; }
+    .flex-between  { display: flex; justify-content: space-between; align-items: center; }
+    .sr-only       { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  </style>
+</head>
+<body>
+
+  <!-- Watermark (appears on all pages behind content) -->
+  <div class="watermark" aria-hidden="true">Confidential</div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!--  COVER PAGE                                                            -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="cover page-break-after">
+    <div class="cover-header">
+      <div class="cover-logo">Enterprise<span>Shield</span></div>
+      <div class="cover-badges">
+        {{#each regulatoryFramework}}
+          {{#if (eq this "GDPR")}}
+            <span class="cover-badge cover-badge--gdpr">GDPR</span>
+          {{/if}}
+          {{#if (eq this "CCPA")}}
+            <span class="cover-badge cover-badge--ccpa">CCPA</span>
+          {{/if}}
+        {{/each}}
+      </div>
+    </div>
+
+    <div class="cover-body">
+      <p class="cover-eyebrow">Compliance Audit Report</p>
+      <h1 class="cover-title">Data Processing<br/>& Privacy Report</h1>
+      <p class="cover-subtitle">GDPR Article 30 Record of Processing Activities</p>
+      <div class="cover-divider"></div>
+      <p class="cover-org">{{orgName}}</p>
+      <p class="cover-period">
+        Report Period: {{reportPeriod.from}} — {{reportPeriod.to}}
+      </p>
+    </div>
+
+    <div class="cover-footer">
+      <div class="cover-footer-col">
+        <p><strong>Report ID</strong></p>
+        <p class="font-mono">{{reportId}}</p>
+        <span class="cover-confidential">Confidential</span>
+      </div>
+      <div class="cover-footer-col" style="text-align:center;">
+        <p>Generated: {{generatedAt}}</p>
+        <p>Generated By: {{generatedBy}}</p>
+      </div>
+      <div class="cover-footer-col" style="text-align:right;">
+        <p>Organisation ID</p>
+        <p class="font-mono">{{orgId}}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!--  TABLE OF CONTENTS                                                     -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="toc page-break-after">
+    <h2 class="toc-title">Table of Contents</h2>
+    <ul class="toc-list">
+      <li class="toc-item">
+        <span class="toc-item-number">1.</span>
+        <span class="toc-item-title">Executive Summary</span>
+        <span class="toc-item-dots"></span>
+        <span class="toc-item-page">3</span>
+      </li>
+      <li class="toc-item">
+        <span class="toc-item-number">2.</span>
+        <span class="toc-item-title">GDPR Article 30 — Record of Processing Activities</span>
+        <span class="toc-item-dots"></span>
+        <span class="toc-item-page">4</span>
+      </li>
+      <li class="toc-item">
+        <span class="toc-item-number">3.</span>
+        <span class="toc-item-title">Data Subjects</span>
+        <span class="toc-item-dots"></span>
+        <span class="toc-item-page">5</span>
+      </li>
+      <li class="toc-item">
+        <span class="toc-item-number">4.</span>
+        <span class="toc-item-title">AI Model Processing Activities</span>
+        <span class="toc-item-dots"></span>
+        <span class="toc-item-page">6</span>
+      </li>
+      <li class="toc-item">
+        <span class="toc-item-number">5.</span>
+        <span class="toc-item-title">Consent Records</span>
+        <span class="toc-item-dots"></span>
+        <span class="toc-item-page">7</span>
+      </li>
+      <li class="toc-item">
+        <span class="toc-item-number">6.</span>
+        <span class="toc-item-title">Erasure &amp; Deletion Records (GDPR Art. 17)</span>
+        <span class="toc-item-dots"></span>
+        <span class="toc-item-page">8</span>
+      </li>
+      <li class="toc-item">
+        <span class="toc-item-number">7.</span>
+        <span class="toc-item-title">CCPA Disclosures</span>
+        <span class="toc-item-dots"></span>
+        <span class="toc-item-page">9</span>
+      </li>
+      <li class="toc-item">
+        <span class="toc-item-number">8.</span>
+        <span class="toc-item-title">Certification &amp; Sign-Off</span>
+        <span class="toc-item-dots"></span>
+        <span class="toc-item-page">10</span>
+      </li>
+    </ul>
+
+    <div class="alert alert--info mt-6">
+      <div class="alert__title">Document Classification</div>
+      This report contains personal data and is classified as <strong>CONFIDENTIAL</strong>.
+      Distribution should be restricted to authorised personnel (Data Protection Officers, Legal,
+      Compliance teams) only. Retention of this document is subject to applicable records
+      management policies.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!--  SECTION 1 — EXECUTIVE SUMMARY                                         -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="section page-break-before">
+    <div class="section-header">
+      <div class="section-number">1</div>
+      <div>
+        <div class="section-title">Executive Summary</div>
+        <div class="section-subtitle">High-level statistics for the reporting period</div>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="summary-grid">
+      <div class="summary-card no-break">
+        <div class="summary-card__value">{{summary.totalDataSubjects}}</div>
+        <div class="summary-card__label">Data Subjects</div>
+      </div>
+      <div class="summary-card no-break">
+        <div class="summary-card__value">{{summary.totalContextElements}}</div>
+        <div class="summary-card__label">Context Elements</div>
+      </div>
+      <div class="summary-card no-break">
+        <div class="summary-card__value summary-card__value--success">{{summary.consentedSubjects}}</div>
+        <div class="summary-card__label">Consented Subjects</div>
+      </div>
+      <div class="summary-card no-break">
+        <div class="summary-card__value">{{summary.modelsWithData}}</div>
+        <div class="summary-card__label">AI Models in Use</div>
+      </div>
+      <div class="summary-card no-break">
+        <div class="summary-card__value summary-card__value--warning">{{summary.pendingDeletions}}</div>
+        <div class="summary-card__label">Pending Deletions</div>
+      </div>
+      <div class="summary-card no-break">
+        <div class="summary-card__value summary-card__value--success">{{summary.deletionsCompleted}}</div>
+        <div class="summary-card__label">Deletions Completed</div>
+      </div>
+      <div class="summary-card no-break">
+        <div class="summary-card__value summary-card__value--accent">{{summary.sensitiveDataSubjects}}</div>
+        <div class="summary-card__label">Sensitive Data Subjects</div>
+      </div>
+      <div class="summary-card no-break">
+        {{#if summary.totalDataSubjects}}
+        <div class="summary-card__value">{{consentRate}}%</div>
+        {{else}}
+        <div class="summary-card__value">—</div>
+        {{/if}}
+        <div class="summary-card__label">Consent Rate</div>
+      </div>
+    </div>
+
+    <!-- Consent rate bar -->
+    <div class="no-break mb-4">
+      <div class="flex-between mb-2">
+        <span class="text-sm font-bold">Consent Coverage</span>
+        <span class="text-sm text-muted">{{summary.consentedSubjects}} / {{summary.totalDataSubjects}} subjects</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-bar__fill progress-bar__fill--success"
+             style="width: {{consentRate}}%;"></div>
+      </div>
+    </div>
+
+    <!-- Deletion completion bar -->
+    <div class="no-break mb-4">
+      <div class="flex-between mb-2">
+        <span class="text-sm font-bold">Erasure Request Completion</span>
+        <span class="text-sm text-muted">{{summary.deletionsCompleted}} completed, {{summary.pendingDeletions}} pending</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-bar__fill {{#if summary.pendingDeletions}}progress-bar__fill--warning{{else}}progress-bar__fill--success{{/if}}"
+             style="width: {{deletionCompletionRate}}%;"></div>
+      </div>
+    </div>
+
+    <!-- Regulatory frameworks -->
+    <div class="article30-box no-break">
+      <div class="article30-box__field">
+        <span class="article30-box__key">Organisation</span>
+        <span class="article30-box__val">{{orgName}}</span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Org ID</span>
+        <span class="article30-box__val font-mono">{{orgId}}</span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Frameworks</span>
+        <span class="article30-box__val">
+          {{#each regulatoryFramework}}
+            <span class="badge {{#if (eq this "GDPR")}}badge--primary{{else}}badge--warning{{/if}}">{{this}}</span>
+          {{/each}}
+        </span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Report Period</span>
+        <span class="article30-box__val">{{reportPeriod.from}} to {{reportPeriod.to}}</span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Generated At</span>
+        <span class="article30-box__val">{{generatedAt}}</span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Generated By</span>
+        <span class="article30-box__val font-mono">{{generatedBy}}</span>
+      </div>
+    </div>
+
+    {{#if summary.sensitiveDataSubjects}}
+    <div class="alert alert--warning no-break">
+      <div class="alert__title">⚠ Sensitive Personal Data Detected</div>
+      {{summary.sensitiveDataSubjects}} data subject(s) have sensitive personal data categories recorded
+      (health, political, religious, financial). Enhanced safeguards and explicit consent
+      are required under GDPR Article 9 and applicable national legislation.
+    </div>
+    {{/if}}
+
+    {{#if summary.pendingDeletions}}
+    <div class="alert alert--danger no-break">
+      <div class="alert__title">⚠ Pending Erasure Requests</div>
+      {{summary.pendingDeletions}} erasure request(s) are outstanding. Under GDPR Article 17,
+      the right to erasure must be fulfilled without undue delay (typically within 30 days).
+      Please ensure these are actioned promptly.
+    </div>
+    {{/if}}
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!--  SECTION 2 — GDPR ARTICLE 30 RECORD                                   -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="section page-break-before">
+    <div class="section-header">
+      <div class="section-number">2</div>
+      <div>
+        <div class="section-title">GDPR Article 30 — Record of Processing Activities</div>
+        <div class="section-subtitle">
+          Maintained pursuant to EU GDPR 2016/679 Article 30 — Records of Processing Activities
+        </div>
+      </div>
+    </div>
+
+    <div class="article30-box no-break">
+      <div class="article30-box__field">
+        <span class="article30-box__key">Controller Name</span>
+        <span class="article30-box__val">{{article30Record.controllerName}}</span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Controller Contact / DPO</span>
+        <span class="article30-box__val">{{article30Record.controllerContact}}</span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Processing Activity</span>
+        <span class="article30-box__val">{{article30Record.processingActivityName}}</span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Description</span>
+        <span class="article30-box__val">{{article30Record.description}}</span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Legal Basis</span>
+        <span class="article30-box__val">
+          <span class="badge badge--primary">{{article30Record.legalBasis}}</span>
+        </span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Data Subject Categories</span>
+        <span class="article30-box__val">
+          <div class="tag-list">
+            {{#each article30Record.dataSubjectCategories}}
+              <span class="badge badge--neutral">{{this}}</span>
+            {{/each}}
+          </div>
+        </span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Data Categories</span>
+        <span class="article30-box__val">
+          <div class="tag-list">
+            {{#each article30Record.dataCategories}}
+              <span class="badge badge--muted">{{this}}</span>
+            {{/each}}
+          </div>
+        </span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Processing Purposes</span>
+        <span class="article30-box__val">
+          <div class="tag-list">
+            {{#each article30Record.processingPurposes}}
+              <span class="badge badge--neutral">{{this}}</span>
+            {{/each}}
+          </div>
+        </span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Third-Country Transfers</span>
+        <span class="article30-box__val">
+          {{#if article30Record.thirdCountryTransfers.length}}
+            <div class="tag-list">
+              {{#each article30Record.thirdCountryTransfers}}
+                <span class="badge badge--warning">{{this}}</span>
+              {{/each}}
+            </div>
+          {{else}}
+            <span class="text-muted text-sm">None recorded</span>
+          {{/if}}
+        </span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Security Measures</span>
+        <span class="article30-box__val">
+          <div class="tag-list">
+            {{#each article30Record.securityMeasures}}
+              <span class="badge badge--success">{{this}}</span>
+            {{/each}}
+          </div>
+        </span>
+      </div>
+      <div class="article30-box__field">
+        <span class="article30-box__key">Retention Policy</span>
+        <span class="article30-box__val">{{article30Record.retentionPolicy}}</span>
+      </div>
+    </div>
+
+    <div class="alert alert--info no-break">
+      <div class="alert__title">Article 30 Compliance Note</div>
+      This record has been prepared in accordance with GDPR Article 30(1). It is maintained
+      electronically and made available to supervisory authorities upon request. The controller
+      is responsible for keeping this record accurate and up to date. Review this record at
+      least annually or whenever processing activities materially change.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!--  SECTION 3 — DATA SUBJECTS                                             -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="section page-break-before">
+    <div class="section-header">
+      <div class="section-number">3</div>
+      <div>
+        <div class="section-title">Data Subjects</div>
+        <div class="section-subtitle">
+          Individual records for {{summary.totalDataSubjects}} data subject(s) within the reporting period
+        </div>
+      </div>
+    </div>
+
+    {{#if dataSubjects.length}}
+
+    <!-- Tabular view -->
+    <table class="data-table no-break">
+      <thead>
+        <tr>
+          <th>Email / User ID</th>
+          <th>Data Categories</th>
+          <th>Legal Basis</th>
+          <th>Consent Given</th>
+          <th>Consent Withdrawn</th>
+          <th>Retention</th>
+          <th>Deletions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each dataSubjects}}
+        <tr>
+          <td>
+            <div class="font-bold" style="font-size:8pt;">{{this.userEmail}}</div>
+            <div class="font-mono text-xs text-muted">{{this.userId}}</div>
+          </td>
+          <td>
+            <div class="tag-list">
+              {{#each this.dataCategories}}
+                <span class="badge badge--muted">{{this}}</span>
+              {{/each}}
+            </div>
+          </td>
+          <td>
+            <span class="badge badge--primary">{{this.legalBasis}}</span>
+          </td>
+          <td>
+            {{#if this.consentTimestamp}}
+              <span class="consent-indicator consent-indicator--given">Given</span>
+              <div class="text-xs text-muted" style="margin-top:2px;">{{this.consentTimestamp}}</div>
+            {{else}}
+              <span class="consent-indicator consent-indicator--none">Not recorded</span>
+            {{/if}}

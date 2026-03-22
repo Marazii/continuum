@@ -1,0 +1,37 @@
+{
+  "lmef_version": "1.0",
+  "schema_version": "1.0",
+  "created_at": "2024-03-10T08:00:00Z",
+  "subject_id": "subj-minimal-003",
+  "factual_profile": {
+    "native_language": "en",
+    "age_range": "unknown",
+    "education_level": "unknown"
+  },
+  "reasoning_style": {
+    "primary_mode": "mixed",
+    "abstraction_level": 0.5,
+    "certainty_expression": "hedged"
+  },
+  "communication_profile": {
+    "formality_default": "neutral",
+    "verbosity_level": "balanced",
+    "preferred_formats": ["prose"]
+  },
+  "knowledge_graph": {
+    "core_domains": ["general"],
+    "depth_map": {
+      "general": 0.5
+    }
+  },
+  "emotional_fingerprint": {
+    "baseline_valence": 0.0,
+    "arousal_default": 0.5,
+    "empathy_score": 0.5
+  },
+  "privacy": {
+    "consent_level": "anonymous",
+    "data_sensitivity": "public",
+    "retention_policy": "session_only"
+  }
+}

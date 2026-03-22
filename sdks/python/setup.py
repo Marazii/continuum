@@ -1,0 +1,52 @@
+from setuptools import setup, find_packages
+
+setup(
+    name="lmef-sdk",
+    version="0.1.0",
+    description="Python SDK stub for the LMEF Public API (v1)",
+    long_description=open("README.md").read() if __import__("os").path.exists("README.md") else "",
+    long_description_content_type="text/markdown",
+    author="LMEF",
+    author_email="sdk@lmef.ai",
+    url="https://github.com/lmef/lmef-python-sdk",
+    license="MIT",
+    packages=find_packages(exclude=["tests", "tests.*"]),
+    python_requires=">=3.8",
+    install_requires=[
+        "requests>=2.28.0",
+        "urllib3>=1.26.0",
+    ],
+    extras_require={
+        "dev": [
+            "pytest>=7.0.0",
+            "pytest-cov>=4.0.0",
+            "black>=23.0.0",
+            "isort>=5.12.0",
+            "mypy>=1.0.0",
+            "types-requests>=2.28.0",
+            "responses>=0.23.0",
+        ],
+    },
+    classifiers=[
+        "Development Status :: 3 - Alpha",
+        "Intended Audience :: Developers",
+        "License :: OSI Approved :: MIT License",
+        "Programming Language :: Python :: 3",
+        "Programming Language :: Python :: 3.8",
+        "Programming Language :: Python :: 3.9",
+        "Programming Language :: Python :: 3.10",
+        "Programming Language :: Python :: 3.11",
+        "Programming Language :: Python :: 3.12",
+        "Topic :: Software Development :: Libraries :: Python Modules",
+        "Topic :: Internet :: WWW/HTTP",
+        "Operating System :: OS Independent",
+    ],
+    keywords="lmef api sdk profiles",
+    project_urls={
+        "Bug Reports": "https://github.com/lmef/lmef-python-sdk/issues",
+        "Source": "https://github.com/lmef/lmef-python-sdk",
+        "Documentation": "https://docs.lmef.ai",
+    },
+    include_package_data=True,
+    zip_safe=False,
+)
