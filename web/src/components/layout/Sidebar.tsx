@@ -12,7 +12,6 @@ import {
   Settings,
   ChevronsLeft,
   ChevronsRight,
-  Diamond,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useSidebar } from "@/app/(dashboard)/layout";
@@ -57,7 +56,7 @@ export function Sidebar() {
     >
       {/* ----- Logo ----- */}
       <div className="flex items-center gap-2.5 h-14 px-5 shrink-0">
-        <Diamond className="w-5 h-5 text-accent-blue shrink-0" />
+        <img src="/logo.png" alt="Continuum" className="w-7 h-7 shrink-0 object-contain" />
         <AnimatePresence>
           {!collapsed && (
             <motion.span

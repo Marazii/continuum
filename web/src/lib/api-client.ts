@@ -60,7 +60,7 @@ async function attemptRefresh(): Promise<boolean> {
     try {
       const res = await fetch(`${BASE_URL}/api/auth/refresh`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
         body: JSON.stringify({ refreshToken }),
       });
 
@@ -98,6 +98,9 @@ async function request<T>(
   if (!headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json');
   }
+
+  // Skip ngrok's browser interstitial warning page
+  headers.set('ngrok-skip-browser-warning', 'true');
 
   const res = await fetch(`${BASE_URL}${path}`, {
     ...options,

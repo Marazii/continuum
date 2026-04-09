@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import jwt from 'jsonwebtoken';
-import { pool } from '../../../src/db';
+import { pool } from '../../../db';
 import { JWTPayload, RefreshToken, AuthTokenPair } from '../models/User';
 
 export class AuthError extends Error {

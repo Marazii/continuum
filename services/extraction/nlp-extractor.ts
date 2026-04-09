@@ -5,11 +5,12 @@ import addFormats from "ajv-formats";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
 import type { ParsedConversationSignals } from "../parser/chatgpt-parser";
-import { buildPrompt as buildFactualPrompt, parseResponse as parseFactualResponse } from "./prompts/factual";
-import { buildPrompt as buildReasoningPrompt, parseResponse as parseReasoningResponse } from "./prompts/reasoning";
-import { buildPrompt as buildCommunicationPrompt, parseResponse as parseCommunicationResponse } from "./prompts/communication";
-import { buildPrompt as buildKnowledgePrompt, parseResponse as parseKnowledgeResponse } from "./prompts/knowledge";
-import { buildPrompt as buildEmotionalPrompt, parseResponse as parseEmotionalResponse } from "./prompts/emotional";
+import { buildPrompt as buildFactualPrompt, parseResponse as parseFactualResponse, buildEnrichedPrompt as buildEnrichedFactualPrompt, parseEnrichedResponse as parseEnrichedFactualResponse } from "./prompts/factual";
+import { buildPrompt as buildReasoningPrompt, parseResponse as parseReasoningResponse, buildEnrichedPrompt as buildEnrichedReasoningPrompt, parseEnrichedResponse as parseEnrichedReasoningResponse } from "./prompts/reasoning";
+import { buildPrompt as buildCommunicationPrompt, parseResponse as parseCommunicationResponse, buildEnrichedPrompt as buildEnrichedCommunicationPrompt, parseEnrichedResponse as parseEnrichedCommunicationResponse } from "./prompts/communication";
+import { buildPrompt as buildKnowledgePrompt, parseResponse as parseKnowledgeResponse, buildEnrichedPrompt as buildEnrichedKnowledgePrompt, parseEnrichedResponse as parseEnrichedKnowledgeResponse } from "./prompts/knowledge";
+import { buildPrompt as buildEmotionalPrompt, parseResponse as parseEmotionalResponse, buildEnrichedPrompt as buildEnrichedEmotionalPrompt, parseEnrichedResponse as parseEnrichedEmotionalResponse } from "./prompts/emotional";
+import type { EnrichedLMEFProfile } from "./types/enriched-profile";
 
 // ---------------------------------------------------------------------------
 // LMEF Sub-types (aligned with lmef-v1.json schema)
@@ -839,6 +840,126 @@ export async function extractLMEFProfile(
     profileId,
     lmefProfile: profile,
     confidence,
+    tokensUsed: totalTokens,
+    durationMs,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Enriched extraction (produces AnnotatedValue-wrapped profiles)
+// ---------------------------------------------------------------------------
+
+export interface EnrichedExtractionResult {
+  enrichedProfile: EnrichedLMEFProfile;
+  tokensUsed: number;
+  durationMs: number;
+}
+
+export async function extractEnrichedLMEFProfile(
+  input: ExtractionInput
+): Promise<EnrichedExtractionResult> {
+  const startTime = Date.now();
+  const client = createLLMClient();
+
+  console.log(`[nlp-extractor] Starting ENRICHED extraction for job=${input.jobId}`);
+
+  const chunks = chunkSignals(input.signals, 6000);
+
+  // Run all 5 enriched extractions in parallel
+  const [factual, reasoning, communication, knowledge, emotional] = await Promise.all([
+    (async () => {
+      const messages = buildEnrichedFactualPrompt(chunks);
+      const { content, tokensUsed } = await callLLM(messages, client);
+      try { return { result: parseEnrichedFactualResponse(content), tokensUsed }; }
+      catch (e) { console.error("[enriched] factual parse failed:", e); return { result: parseEnrichedFactualResponse("{}"), tokensUsed }; }
+    })(),
+    (async () => {
+      const messages = buildEnrichedReasoningPrompt(chunks);
+      const { content, tokensUsed } = await callLLM(messages, client);
+      try { return { result: parseEnrichedReasoningResponse(content), tokensUsed }; }
+      catch (e) { console.error("[enriched] reasoning parse failed:", e); return { result: parseEnrichedReasoningResponse("{}"), tokensUsed }; }
+    })(),
+    (async () => {
+      const messages = buildEnrichedCommunicationPrompt(chunks);
+      const { content, tokensUsed } = await callLLM(messages, client);
+      try { return { result: parseEnrichedCommunicationResponse(content), tokensUsed }; }
+      catch (e) { console.error("[enriched] communication parse failed:", e); return { result: parseEnrichedCommunicationResponse("{}"), tokensUsed }; }
+    })(),
+    (async () => {
+      const messages = buildEnrichedKnowledgePrompt(chunks);
+      const { content, tokensUsed } = await callLLM(messages, client);
+      try { return { result: parseEnrichedKnowledgeResponse(content), tokensUsed }; }
+      catch (e) { console.error("[enriched] knowledge parse failed:", e); return { result: parseEnrichedKnowledgeResponse("{}"), tokensUsed }; }
+    })(),
+    (async () => {
+      const messages = buildEnrichedEmotionalPrompt(chunks);
+      const { content, tokensUsed } = await callLLM(messages, client);
+      try { return { result: parseEnrichedEmotionalResponse(content), tokensUsed }; }
+      catch (e) { console.error("[enriched] emotional parse failed:", e); return { result: parseEnrichedEmotionalResponse("{}"), tokensUsed }; }
+    })(),
+  ]);
+
+  // Generate identity summary with a lightweight prompt
+  let identitySummary = "";
+  try {
+    // Build profile facts safely — only include fields that have actual values
+    const profileFacts: string[] = [];
+    const occupation = factual.result.occupation?.value ?? factual.result.role?.value;
+    if (occupation) profileFacts.push(`- Occupation: ${occupation}`);
+    const location = factual.result.location?.value;
+    if (location) profileFacts.push(`- Location: ${location}`);
+    const domains = knowledge.result.domains?.slice?.(0, 3)?.map?.((d: any) => d.name || d.value || d).filter(Boolean);
+    if (domains?.length) profileFacts.push(`- Top domains: ${domains.join(', ')}`);
+    const formality = communication.result.formality_level?.value;
+    const verbosity = communication.result.verbosity?.value;
+    if (formality || verbosity) profileFacts.push(`- Communication: ${[formality, verbosity].filter(Boolean).join(', ')}`);
+    const sentiment = emotional.result.baseline_sentiment?.value;
+    if (sentiment) profileFacts.push(`- Sentiment: ${sentiment}`);
+    const thinkingStyle = reasoning.result.primary_style?.value;
+    if (thinkingStyle) profileFacts.push(`- Key trait: ${thinkingStyle} thinker`);
+
+    const profileText = profileFacts.length > 0 ? profileFacts.join('\n') : '- General AI user with varied interests';
+
+    const summaryMessages: ChatCompletionMessageParam[] = [
+      {
+        role: "system",
+        content: "Generate a single sentence (max 30 words) describing this person's identity based on the profile data. Address them in third person by name if available, otherwise second person. Example: 'Maya is a creative product manager and developer in Israel, keen on AI, coding, and family, who enjoys innovative problem-solving while balancing work and personal life.' Output ONLY the sentence, no JSON, no quotes.",
+      },
+      {
+        role: "user",
+        content: `Profile summary:\n${profileText}`,
+      },
+    ];
+    const { content: summaryContent } = await callLLM(summaryMessages, client);
+    identitySummary = summaryContent.replace(/^["']|["']$/g, '').replace(/^\{.*\}$/s, '').trim();
+    // If result looks like JSON, extract the sentence field
+    if (identitySummary.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(identitySummary);
+        identitySummary = parsed.sentence || parsed.summary || parsed.identity_summary || '';
+      } catch {}
+    }
+  } catch (e) {
+    console.warn("[enriched] Summary generation failed:", e);
+  }
+  if (!identitySummary) {
+    identitySummary = "Your AI identity profile is being built.";
+  }
+
+  const totalTokens = factual.tokensUsed + reasoning.tokensUsed + communication.tokensUsed + knowledge.tokensUsed + emotional.tokensUsed;
+  const durationMs = Date.now() - startTime;
+
+  console.log(`[nlp-extractor] Enriched extraction complete: tokens=${totalTokens} duration=${durationMs}ms`);
+
+  return {
+    enrichedProfile: {
+      identity_summary: identitySummary,
+      factual_profile: factual.result,
+      reasoning_style: reasoning.result,
+      communication_profile: communication.result,
+      knowledge_graph: knowledge.result,
+      emotional_fingerprint: emotional.result,
+    },
     tokensUsed: totalTokens,
     durationMs,
   };

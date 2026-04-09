@@ -25,7 +25,8 @@ export default function PersonasPage() {
   const router = useRouter();
   const { data: apiPersonas, isLoading } = usePersonas();
 
-  const personas = apiPersonas ? apiPersonas.map(mapApiPersona) : [];
+  const personaList: any[] = Array.isArray(apiPersonas) ? apiPersonas : (apiPersonas as any)?.personas ?? [];
+  const personas = personaList.map(mapApiPersona);
 
   return (
     <motion.div

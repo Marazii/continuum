@@ -3,17 +3,12 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import {
-  Brain,
-  Plug,
-  User,
   ArrowLeftRight,
   Search,
   Users,
   Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { usePersonas } from "@/lib/hooks/usePersonas";
-import { useRelaySessions } from "@/lib/hooks/useMigration";
 import { useMyProfile } from "@/lib/hooks/useMyProfile";
 import { useConnectedModels } from "@/lib/hooks/useModels";
 import {
@@ -22,8 +17,16 @@ import {
   fadeInUp,
 } from "@/lib/utils/animations";
 
+import { IdentitySummaryCard } from "@/components/dashboard/IdentitySummaryCard";
+import { PersonalityRadar } from "@/components/dashboard/PersonalityRadar";
+import { ExplicitVsInferredCard } from "@/components/dashboard/ExplicitVsInferredCard";
+import { KnowledgeMap } from "@/components/dashboard/KnowledgeMap";
+import { CommunicationStyleCard } from "@/components/dashboard/CommunicationStyleCard";
+import { EmotionalProfileCard } from "@/components/dashboard/EmotionalProfileCard";
+import { DimensionCircles } from "@/components/dashboard/DimensionCircles";
+
 /* ------------------------------------------------------------------ */
-/*  Static UI config                                                   */
+/*  Quick Actions config                                               */
 /* ------------------------------------------------------------------ */
 
 const QUICK_ACTIONS = [
@@ -66,177 +69,113 @@ const QUICK_ACTIONS = [
 ];
 
 /* ------------------------------------------------------------------ */
-/*  Identity Orb (CSS placeholder)                                     */
-/* ------------------------------------------------------------------ */
-
-const LMEF_RINGS = [
-  { size: 100, color: "59,130,246", label: "Factual", baseOpacity: 0.35 },
-  { size: 82, color: "139,92,246", label: "Reasoning", baseOpacity: 0.3 },
-  { size: 64, color: "6,182,212", label: "Communication", baseOpacity: 0.25 },
-  { size: 46, color: "245,158,11", label: "Knowledge", baseOpacity: 0.2 },
-  { size: 28, color: "244,63,94", label: "Emotional", baseOpacity: 0.25 },
-];
-
-function IdentityOrb() {
-  return (
-    <div className="relative w-52 h-52 mx-auto mb-10 group/orb">
-      {/* Slow rotation wrapper */}
-      <div className="absolute inset-0 animate-spin-slow">
-        {LMEF_RINGS.map((ring, i) => (
-          <motion.span
-            key={i}
-            className="absolute rounded-full left-1/2 top-1/2 cursor-pointer"
-            style={{
-              width: `${ring.size}%`,
-              height: `${ring.size}%`,
-              x: "-50%",
-              y: "-50%",
-              background: `radial-gradient(circle, transparent 50%, rgba(${ring.color},${ring.baseOpacity}) 100%)`,
-              border: `1px solid rgba(${ring.color},${ring.baseOpacity})`,
-            }}
-            whileHover={{
-              scale: 1.08,
-              background: `radial-gradient(circle, transparent 30%, rgba(${ring.color},${ring.baseOpacity * 2.2}) 100%)`,
-              border: `2px solid rgba(${ring.color},${ring.baseOpacity * 2.5})`,
-              boxShadow: `0 0 24px 4px rgba(${ring.color},0.25), inset 0 0 16px rgba(${ring.color},0.12)`,
-              transition: { duration: 0.3, ease: "easeOut" },
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Hover labels — positioned outside the spinning wrapper so they don't rotate */}
-      {LMEF_RINGS.map((ring, i) => {
-        // Position labels at the right edge of each ring
-        const offset = (ring.size / 100) * 104; // px from center (orb is 208px)
-        return (
-          <motion.div
-            key={`label-${i}`}
-            className="absolute left-1/2 top-1/2 pointer-events-none z-10"
-            style={{
-              x: "-50%",
-              y: "-50%",
-            }}
-          >
-            <motion.span
-              className="absolute whitespace-nowrap text-[10px] font-medium rounded-full px-2 py-0.5"
-              style={{
-                left: `${offset}px`,
-                top: "-8px",
-                color: `rgba(${ring.color},0.9)`,
-                backgroundColor: `rgba(${ring.color},0.08)`,
-                border: `1px solid rgba(${ring.color},0.15)`,
-                opacity: 0,
-              }}
-              initial={false}
-            >
-              {ring.label}
-            </motion.span>
-          </motion.div>
-        );
-      })}
-
-      {/* Center glow */}
-      <motion.span
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full glow-border-active"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(139,92,246,0.6) 0%, rgba(59,130,246,0.3) 60%, transparent 100%)",
-        }}
-        whileHover={{
-          scale: 1.4,
-          boxShadow: "0 0 32px 8px rgba(139,92,246,0.4)",
-        }}
-        transition={{ duration: 0.3 }}
-      />
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 
 export default function DashboardPage() {
-  const { data: personas } = usePersonas();
-  const { data: relayData } = useRelaySessions();
   const { data: profileData } = useMyProfile();
   const { data: modelsData } = useConnectedModels();
 
-  const activePersona = personas?.find((p: { is_active: boolean }) => p.is_active);
-  const recentMigrations = relayData?.sessions?.length ?? 0;
   const totalElements = profileData?.totalElements ?? 0;
   const connectedCount = modelsData?.connections?.length ?? 0;
+  const isEnriched = (profileData as any)?.isEnriched ?? false;
 
-  const quickStats = [
-    {
-      label: "Context Elements",
-      value: totalElements > 0 ? String(totalElements) : "–",
-      icon: Brain,
-      color: "text-accent-blue",
-    },
-    {
-      label: "Models Connected",
-      value: String(connectedCount),
-      icon: Plug,
-      color: "text-success",
-    },
-    {
-      label: "Migrations",
-      value: String(recentMigrations),
-      icon: ArrowLeftRight,
-      color: "text-accent-cyan",
-    },
-    {
-      label: "Active Persona",
-      value: activePersona?.name ?? "–",
-      icon: User,
-      color: "text-accent-violet",
-    },
-  ];
+  // Extract enriched data
+  const enriched = (profileData as any)?.enriched;
+  const summary = (profileData as any)?.summary;
+  const explicitFacts = (profileData as any)?.explicitFacts;
+  const inferredTraits = (profileData as any)?.inferredTraits;
+
+  // Extract name from profile
+  const factual = profileData?.profile?.factual_profile as any;
+  const name = factual?.name?.value ?? factual?.name ?? undefined;
+
+  // Extract personality traits from enriched reasoning
+  const personalityTraits = enriched?.reasoning_style?.personality_traits;
+
+  // Extract knowledge domains
+  const knowledgeDomains = enriched?.knowledge_graph?.domains;
+
+  // Extract communication style
+  const commProfile = enriched?.communication_profile;
+
+  // Extract emotional data — unwrap AnnotatedValue format
+  const rawEmot = enriched?.emotional_fingerprint;
+  const emotSentiment = rawEmot?.baseline_sentiment
+    ? { value: rawEmot.baseline_sentiment.value, explanation: rawEmot.baseline_sentiment.explanation }
+    : undefined;
+  const emotDrivers = Array.isArray(rawEmot?.motivation_drivers)
+    ? rawEmot.motivation_drivers.map((d: any) => ({
+        name: d?.value?.driver ?? d?.driver ?? '',
+        salience: d?.value?.salience === 'high' ? 0.9 : d?.value?.salience === 'medium' ? 0.6 : 0.3,
+        category: d?.value?.category ?? d?.category,
+        explanation: d?.explanation,
+      }))
+    : undefined;
+  const emotRange = rawEmot?.emotional_range?.value
+    ? {
+        dominant_emotions: (rawEmot.emotional_range.value.dominant_emotions ?? []).map((e: any) =>
+          typeof e === 'string' ? e : e?.value ?? String(e)
+        ),
+      }
+    : undefined;
 
   return (
     <motion.div
       variants={staggerContainer}
       initial="hidden"
       animate="visible"
-      className="max-w-6xl mx-auto space-y-10"
+      className="max-w-6xl mx-auto space-y-6"
     >
-      {/* Header + Orb */}
-      <motion.section variants={fadeInUp} className="text-center pt-4">
-        <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-2">
-          Your Digital Self
-        </h1>
-        <p className="text-text-secondary text-sm md:text-base max-w-md mx-auto mb-8">
-          Your unified AI identity — synced, private, and portable.
-        </p>
-        <IdentityOrb />
-        {profileData?.profile && (
-          <div className="flex flex-wrap justify-center gap-4 mt-2">
-            {LMEF_RINGS.map((ring) => {
-              const dimKey = ring.label.toLowerCase() as "factual" | "reasoning" | "communication" | "knowledge" | "emotional";
-              const count = profileData.counts?.[dimKey] ?? 0;
-              return (
-                <Link
-                  key={ring.label}
-                  href="/context"
-                  className="text-center group cursor-pointer"
-                >
-                  <p
-                    className="text-lg font-bold transition-colors"
-                    style={{ color: `rgba(${ring.color},0.9)` }}
-                  >
-                    {count}
-                  </p>
-                  <p className="text-[10px] text-text-muted group-hover:text-text-secondary transition-colors">
-                    {ring.label}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </motion.section>
+      {/* Identity Summary */}
+      <motion.div variants={fadeInUp}>
+        <IdentitySummaryCard
+          summary={summary}
+          name={name}
+          totalElements={totalElements}
+          modelsConnected={connectedCount}
+        />
+      </motion.div>
+
+      {/* Dimension Circles */}
+      <motion.div variants={staggerItem}>
+        <DimensionCircles counts={profileData?.counts ?? { factual: 0, reasoning: 0, communication: 0, knowledge: 0, emotional: 0 }} />
+      </motion.div>
+
+      {/* Personality Radar + Explicit vs Inferred */}
+      <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <PersonalityRadar traits={personalityTraits} />
+        <ExplicitVsInferredCard
+          explicitFacts={explicitFacts}
+          inferredTraits={inferredTraits}
+        />
+      </motion.div>
+
+      {/* Knowledge Map */}
+      <motion.div variants={staggerItem}>
+        <KnowledgeMap domains={knowledgeDomains} />
+      </motion.div>
+
+      {/* Communication + Emotional */}
+      <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <CommunicationStyleCard
+          formality={commProfile?.formality_level}
+          verbosity={commProfile?.verbosity}
+          directness={commProfile?.directness_score}
+          preferredFormats={
+            Array.isArray(commProfile?.preferred_formats)
+              ? commProfile.preferred_formats
+              : commProfile?.preferred_formats?.value ?? undefined
+          }
+          behavioralInsights={commProfile?.behavioral_insights}
+        />
+        <EmotionalProfileCard
+          sentiment={emotSentiment}
+          motivationDrivers={emotDrivers}
+          emotionalRange={emotRange}
+        />
+      </motion.div>
+
 
       {/* Connected Models Strip */}
       <motion.section variants={staggerItem}>
@@ -271,39 +210,10 @@ export default function DashboardPage() {
           <p className="text-sm text-text-muted">
             No models connected yet.{" "}
             <Link href="/models" className="text-accent-blue hover:underline">
-              Connect a model →
+              Connect a model
             </Link>
           </p>
         )}
-      </motion.section>
-
-      {/* Quick Stats */}
-      <motion.section variants={staggerItem}>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-3">
-          Overview
-        </h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {quickStats.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <motion.div
-                key={stat.label}
-                variants={staggerItem}
-                className="glass rounded-xl p-4"
-              >
-                <Icon
-                  className={cn("w-5 h-5 mb-2.5", stat.color)}
-                />
-                <p className="text-2xl font-bold text-text-primary">
-                  {stat.value}
-                </p>
-                <p className="text-xs text-text-secondary mt-0.5">
-                  {stat.label}
-                </p>
-              </motion.div>
-            );
-          })}
-        </div>
       </motion.section>
 
       {/* Quick Actions */}

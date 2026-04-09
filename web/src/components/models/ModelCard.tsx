@@ -9,6 +9,17 @@ import { MODEL_META, type AIModel, type ConnectedModel } from "@/lib/types/model
 import { SyncIndicator } from "./SyncIndicator";
 import { SyncLog } from "./SyncLog";
 
+function timeAgo(dateStr: string): string {
+  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
 interface Props {
   model: AIModel;
   connection?: ConnectedModel;
@@ -74,7 +85,7 @@ export function ModelCard({ model, connection, onConnect, onDisconnect }: Props)
               <p className="text-xs text-text-muted">Elements synced</p>
             </div>
             <div className="rounded-lg bg-white/[0.02] px-3 py-2">
-              <p className="text-sm font-medium text-text-primary">2 min ago</p>
+              <p className="text-sm font-medium text-text-primary">{connection.last_sync_at ? timeAgo(connection.last_sync_at) : 'Never'}</p>
               <p className="text-xs text-text-muted">Last synced</p>
             </div>
           </div>

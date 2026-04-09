@@ -28,19 +28,10 @@ export async function createPersona(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = (req as any).user?.id as string;
+    const userId = (req as any).user?.sub as string;
 
-    const validation = validateCreatePersona(req.body);
-    if (!validation.success) {
-      res.status(400).json({
-        error: PersonaErrorCode.VALIDATION_ERROR,
-        message: 'Validation failed',
-        details: validation.errors,
-      });
-      return;
-    }
-
-    const persona = await personaService.createPersona(userId, validation.data);
+    const validatedData = validateCreatePersona(req.body);
+    const persona = await personaService.createPersona(userId, validatedData);
     res.status(201).json(persona);
   } catch (err) {
     if (err instanceof PersonaError) {
@@ -60,7 +51,7 @@ export async function listPersonas(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = (req as any).user?.id as string;
+    const userId = (req as any).user?.sub as string;
     const personas = await personaService.listPersonas(userId);
     res.status(200).json({ personas, count: personas.length });
   } catch (err) {
@@ -81,7 +72,7 @@ export async function getActivePersona(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = (req as any).user?.id as string;
+    const userId = (req as any).user?.sub as string;
     const activePersona = await personaService.getActivePersona(userId);
     if (!activePersona) {
       res.status(200).json({ active: null });
@@ -106,7 +97,7 @@ export async function getPersona(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = (req as any).user?.id as string;
+    const userId = (req as any).user?.sub as string;
     const { id } = req.params;
 
     const persona = await personaService.getPersona(userId, id);
@@ -129,20 +120,11 @@ export async function updatePersona(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = (req as any).user?.id as string;
+    const userId = (req as any).user?.sub as string;
     const { id } = req.params;
 
-    const validation = validateUpdatePersona(req.body);
-    if (!validation.success) {
-      res.status(400).json({
-        error: PersonaErrorCode.VALIDATION_ERROR,
-        message: 'Validation failed',
-        details: validation.errors,
-      });
-      return;
-    }
-
-    const persona = await personaService.updatePersona(userId, id, validation.data);
+    const validatedData = validateUpdatePersona(req.body);
+    const persona = await personaService.updatePersona(userId, id, validatedData);
     res.status(200).json(persona);
   } catch (err) {
     if (err instanceof PersonaError) {
@@ -162,7 +144,7 @@ export async function deletePersona(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = (req as any).user?.id as string;
+    const userId = (req as any).user?.sub as string;
     const { id } = req.params;
 
     await personaService.deletePersona(userId, id);
@@ -185,7 +167,7 @@ export async function switchPersona(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId = (req as any).user?.id as string;
+    const userId = (req as any).user?.sub as string;
     const { id } = req.params;
 
     const context = await personaService.switchPersona(userId, id);

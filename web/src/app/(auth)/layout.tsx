@@ -17,21 +17,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <div className="relative z-10 w-full max-w-md">
         {/* Logo + wordmark */}
         <div className="mb-8 flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 shadow-lg shadow-indigo-500/25">
-            <svg
-              className="h-7 w-7 text-white"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 3c-1.2 0-2.4.6-3 1.7L3.3 14.4c-.7 1.2.2 2.6 1.5 2.6h3.5L7 21l5-6.5h4.2c1.3 0 2.2-1.4 1.5-2.6L12 3z"
-              />
-            </svg>
-          </div>
+          <img src="/logo.png" alt="Continuum" className="h-12 w-auto" />
           <span className="text-xl font-bold tracking-tight text-white">Continuum</span>
         </div>
 

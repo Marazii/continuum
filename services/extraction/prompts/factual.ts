@@ -241,3 +241,125 @@ function normalizeRelationships(value: unknown): Relationship[] {
 
   return relationships;
 }
+
+// ─── Enriched Extraction ──────────────────────────────────────────────────────
+
+import type { EnrichedFactualProfile, AnnotatedValue } from '../types/enriched-profile';
+
+const ENRICHED_SYSTEM_PROMPT = `You are an expert personal profile analyst. Analyze conversation signals and extract factual biographical information about the user.
+
+For EVERY extracted value, you must provide:
+- value: the data point
+- confidence: 0.0-1.0 score
+- evidence: up to 3 short conversation snippets (max 50 words each) that support this
+- explanation: 1-2 sentence human-readable explanation of what this means and why you believe it
+- inferred: false if the user explicitly stated it, true if you deduced it from context
+- mention_count: how many times this appeared across conversations
+
+Output a JSON object matching this schema:
+{
+  "name": { "value": "string", "confidence": 0.9, "evidence": ["..."], "explanation": "...", "inferred": false, "mention_count": 5 } | null,
+  "age_range": { "value": "string", ... } | null,
+  "location": { "value": "string", ... } | null,
+  "occupation": { "value": "string", ... } | null,
+  "education_level": { "value": "string", ... } | null,
+  "life_events": [{ "value": { "description": "string", "approximate_date": "string|null", "category": "string" }, "confidence": 0.8, "evidence": ["..."], "explanation": "...", "inferred": false, "mention_count": 1 }],
+  "relationships": [{ "value": { "type": "string", "description": "string" }, ... }],
+  "health_notes": [{ "value": "string", ... }],
+  "financial_indicators": [{ "value": "string", ... }]
+}
+
+Rules:
+1. Output ONLY valid JSON.
+2. Use null for fields with no evidence.
+3. Do not hallucinate.
+4. For "inferred": set false when the user directly stated something ("I'm a developer"), true when you deduced it from patterns.
+5. Explanations should be conversational: "Based on 12 conversations about React and TypeScript, you appear to be a frontend developer" not "The user is a developer."`;
+
+const ENRICHED_USER_PROMPT_TEMPLATE = `Analyze these conversation signals and extract an enriched factual profile with explanations and evidence for each data point.
+
+Conversation signals:
+---
+{SIGNAL_CHUNKS}
+---
+
+Return the enriched JSON object. Every value must include confidence, evidence, explanation, inferred flag, and mention_count.`;
+
+export function buildEnrichedPrompt(signalChunks: string[]): ChatCompletionMessageParam[] {
+  const chunksText = signalChunks
+    .map((chunk, index) => `[Chunk ${index + 1}]\n${chunk.trim()}`)
+    .join("\n\n---\n\n");
+
+  return [
+    { role: "system", content: ENRICHED_SYSTEM_PROMPT },
+    { role: "user", content: ENRICHED_USER_PROMPT_TEMPLATE.replace("{SIGNAL_CHUNKS}", chunksText) },
+  ];
+}
+
+export function parseEnrichedResponse(raw: string): EnrichedFactualProfile {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    // Fall back to flat parsing wrapped in default annotations
+    const flat = parseResponse(raw);
+    return wrapFlatFactual(flat);
+  }
+
+  function toAnnotated<T>(val: unknown, fallbackValue: T): AnnotatedValue<T> {
+    if (val && typeof val === 'object' && 'value' in (val as any)) {
+      const a = val as any;
+      return {
+        value: a.value ?? fallbackValue,
+        confidence: typeof a.confidence === 'number' ? a.confidence : 0.5,
+        evidence: Array.isArray(a.evidence) ? a.evidence.filter((e: any) => typeof e === 'string').slice(0, 3) : [],
+        explanation: typeof a.explanation === 'string' ? a.explanation : '',
+        inferred: typeof a.inferred === 'boolean' ? a.inferred : true,
+        mention_count: typeof a.mention_count === 'number' ? a.mention_count : 1,
+      };
+    }
+    return { value: fallbackValue, confidence: 0.5, evidence: [], explanation: '', inferred: true, mention_count: 1 };
+  }
+
+  function toAnnotatedArray<T>(arr: unknown, mapFn: (item: any) => T): AnnotatedValue<T>[] {
+    if (!Array.isArray(arr)) return [];
+    return arr.map(item => toAnnotated(item, mapFn(typeof item === 'object' && item && 'value' in item ? (item as any).value : item)));
+  }
+
+  return {
+    name: parsed.name ? toAnnotated(parsed.name, (parsed.name as any)?.value ?? '') : undefined,
+    age_range: parsed.age_range ? toAnnotated(parsed.age_range, (parsed.age_range as any)?.value ?? '') : undefined,
+    location: parsed.location ? toAnnotated(parsed.location, (parsed.location as any)?.value ?? '') : undefined,
+    occupation: parsed.occupation ? toAnnotated(parsed.occupation, (parsed.occupation as any)?.value ?? '') : undefined,
+    education_level: parsed.education_level ? toAnnotated(parsed.education_level, (parsed.education_level as any)?.value ?? '') : undefined,
+    life_events: toAnnotatedArray(parsed.life_events, (v: any) => ({ description: v?.description ?? '', approximate_date: v?.approximate_date, category: v?.category ?? 'other' })),
+    relationships: toAnnotatedArray(parsed.relationships, (v: any) => ({ type: v?.type ?? 'other', description: v?.description ?? '' })),
+    health_notes: toAnnotatedArray(parsed.health_notes, (v: any) => typeof v === 'string' ? v : v?.toString() ?? ''),
+    financial_indicators: toAnnotatedArray(parsed.financial_indicators, (v: any) => typeof v === 'string' ? v : v?.toString() ?? ''),
+  };
+}
+
+function wrapFlatFactual(flat: FactualProfile): EnrichedFactualProfile {
+  function wrapStr(val: string | undefined): AnnotatedValue<string> | undefined {
+    if (!val) return undefined;
+    return { value: val, confidence: 0.6, evidence: [], explanation: '', inferred: true, mention_count: 1 };
+  }
+  return {
+    name: wrapStr(flat.name),
+    age_range: wrapStr(flat.age_range),
+    location: wrapStr(flat.location),
+    occupation: wrapStr(flat.occupation),
+    education_level: wrapStr(flat.education_level),
+    life_events: flat.life_events.map(e => ({
+      value: { description: e.description, approximate_date: e.approximate_date, category: e.category },
+      confidence: e.confidence, evidence: [], explanation: '', inferred: true, mention_count: 1,
+    })),
+    relationships: flat.relationships.map(r => ({
+      value: { type: r.type, description: r.description },
+      confidence: 0.6, evidence: [], explanation: '', inferred: true, mention_count: r.mentioned_count,
+    })),
+    health_notes: flat.health_notes.map(h => ({ value: h, confidence: 0.6, evidence: [], explanation: '', inferred: true, mention_count: 1 })),
+    financial_indicators: flat.financial_indicators.map(f => ({ value: f, confidence: 0.6, evidence: [], explanation: '', inferred: true, mention_count: 1 })),
+  };
+}

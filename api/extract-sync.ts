@@ -17,6 +17,7 @@ import crypto from 'crypto';
 import path from 'path';
 import { Pool } from 'pg';
 import { requireAuth } from '../middleware/auth.middleware';
+import { deepMergeDimension } from '../services/deepMergeProfile';
 import { UPLOAD_DIR } from '../services/extraction/upload-handler';
 import { ChatGPTExportParser } from '../services/extraction/parsers/chatgpt-export.parser';
 import { ClaudeExportParser } from '../services/extraction/parsers/claude-export.parser';
@@ -373,40 +374,59 @@ router.post(
       const profile = signalsToProfile(extractionResult.signals);
       const profileId = uuidv4();
 
-      // Insert profile into database (merge with existing data using || to combine JSONB)
-      const insertQuery = `
-        INSERT INTO lmef_profiles (
-          id, user_id, schema_version, is_primary, version,
-          factual_profile, reasoning_style, communication_profile,
-          knowledge_graph, emotional_fingerprint, privacy_metadata,
-          created_at, updated_at
-        ) VALUES (
-          $1, $2, '1.0', TRUE, 1,
-          $3, $4, $5, $6, $7, '{}'::jsonb,
-          NOW(), NOW()
-        )
-        ON CONFLICT (user_id) WHERE is_primary = TRUE
-        DO UPDATE SET
-          factual_profile = lmef_profiles.factual_profile || EXCLUDED.factual_profile,
-          reasoning_style = lmef_profiles.reasoning_style || EXCLUDED.reasoning_style,
-          communication_profile = lmef_profiles.communication_profile || EXCLUDED.communication_profile,
-          knowledge_graph = lmef_profiles.knowledge_graph || EXCLUDED.knowledge_graph,
-          emotional_fingerprint = lmef_profiles.emotional_fingerprint || EXCLUDED.emotional_fingerprint,
-          updated_at = NOW()
-        RETURNING id
-      `;
-
+      // Deep merge with existing profile if one exists
       let savedProfileId: string;
       try {
-        const result = await pool.query(insertQuery, [
-          profileId, userId,
-          JSON.stringify(profile.factual_profile),
-          JSON.stringify(profile.reasoning_style),
-          JSON.stringify(profile.communication_profile),
-          JSON.stringify(profile.knowledge_graph),
-          JSON.stringify(profile.emotional_fingerprint),
-        ]);
-        savedProfileId = result.rows[0].id;
+        const existingResult = await pool.query(
+          'SELECT id, factual_profile, reasoning_style, communication_profile, knowledge_graph, emotional_fingerprint FROM lmef_profiles WHERE user_id = $1 AND is_primary = TRUE LIMIT 1',
+          [userId]
+        );
+
+        if (existingResult.rows.length > 0) {
+          // Deep merge each dimension
+          const existing = existingResult.rows[0];
+          const dims = ['factual_profile', 'reasoning_style', 'communication_profile', 'knowledge_graph', 'emotional_fingerprint'] as const;
+          const merged: Record<string, any> = {};
+          for (const dim of dims) {
+            merged[dim] = deepMergeDimension(existing[dim] || {}, profile[dim] || {});
+          }
+
+          await pool.query(
+            `UPDATE lmef_profiles SET
+              factual_profile = $1::jsonb, reasoning_style = $2::jsonb,
+              communication_profile = $3::jsonb, knowledge_graph = $4::jsonb,
+              emotional_fingerprint = $5::jsonb, updated_at = NOW()
+            WHERE id = $6`,
+            [
+              JSON.stringify(merged.factual_profile),
+              JSON.stringify(merged.reasoning_style),
+              JSON.stringify(merged.communication_profile),
+              JSON.stringify(merged.knowledge_graph),
+              JSON.stringify(merged.emotional_fingerprint),
+              existing.id,
+            ]
+          );
+          savedProfileId = existing.id;
+        } else {
+          // No existing profile — insert fresh
+          const result = await pool.query(
+            `INSERT INTO lmef_profiles (id, user_id, schema_version, is_primary, version,
+              factual_profile, reasoning_style, communication_profile,
+              knowledge_graph, emotional_fingerprint, privacy_metadata,
+              created_at, updated_at)
+            VALUES ($1, $2, '1.0', TRUE, 1, $3, $4, $5, $6, $7, '{}'::jsonb, NOW(), NOW())
+            RETURNING id`,
+            [
+              profileId, userId,
+              JSON.stringify(profile.factual_profile),
+              JSON.stringify(profile.reasoning_style),
+              JSON.stringify(profile.communication_profile),
+              JSON.stringify(profile.knowledge_graph),
+              JSON.stringify(profile.emotional_fingerprint),
+            ]
+          );
+          savedProfileId = result.rows[0].id;
+        }
       } catch (dbErr: any) {
         console.error('[Extract/Sync] DB error:', dbErr.message);
         try {
@@ -465,18 +485,100 @@ router.post(
         console.warn('[Extract/Sync] Could not update source map:', srcErr.message);
       }
 
-      // Update elements_synced on connected model(s) for this user
+      // Update elements_synced per provider based on source map counts
       try {
-        await pool.query(
-          `UPDATE model_connections SET elements_synced = $1, last_sync_at = NOW(), updated_at = NOW()
-           WHERE user_id = $2`,
-          [extractionResult.signals.length, userId],
-        );
+        const providerCounts: Record<string, number> = {};
+        for (const key of Object.values(sourceMap)) {
+          const provider = key === 'chatgpt' ? 'chatgpt' : key === 'claude' ? 'claude' : key === 'gemini' ? 'gemini' : key;
+          providerCounts[provider] = (providerCounts[provider] || 0) + 1;
+        }
+        // Also count by the overall format for signals not in source map
+        if (overallFormat && !Object.keys(providerCounts).length) {
+          providerCounts[overallFormat] = extractionResult.signals.length;
+        }
+        for (const [provider, count] of Object.entries(providerCounts)) {
+          await pool.query(
+            `UPDATE model_connections SET elements_synced = $1, last_sync_at = NOW(), updated_at = NOW()
+             WHERE user_id = $2 AND provider = $3`,
+            [count, userId, provider],
+          );
+        }
       } catch (syncErr: any) {
         console.warn('[Extract/Sync] Could not update model sync count:', syncErr.message);
       }
 
       console.log(`[Extract/Sync] Profile saved: ${savedProfileId}`);
+
+      // Fire enriched extraction in the background (don't block response)
+      if (process.env.OPENAI_API_KEY) {
+        (async () => {
+          try {
+            const { extractEnrichedLMEFProfile } = require('../services/extraction/nlp-extractor');
+            console.log('[Extract/Sync] Starting enriched extraction...');
+
+            // Convert ExtractedSignal[] into ParsedConversationSignals format
+            // that chunkSignals() expects (it looks for .messages array)
+            const syntheticSignals = {
+              messages: extractionResult.signals.map((sig: any) => ({
+                role: 'user',
+                content: `[${sig.dimension}.${sig.sub_dimension}]: ${typeof sig.value === 'object' ? JSON.stringify(sig.value) : sig.value} (evidence: ${(sig.raw_evidence || []).join('; ')})`,
+              })),
+            };
+
+            const enrichedResult = await extractEnrichedLMEFProfile({
+              userId,
+              signals: syntheticSignals,
+              jobId: `enriched-${savedProfileId}`,
+            });
+
+            const ep = enrichedResult.enrichedProfile;
+
+            // Deep merge enriched data with existing profile
+            const currentProfile = await pool.query(
+              'SELECT factual_profile, reasoning_style, communication_profile, knowledge_graph, emotional_fingerprint FROM lmef_profiles WHERE id = $1',
+              [savedProfileId]
+            );
+            const cur = currentProfile.rows[0] || {};
+            const dims = ['factual_profile', 'reasoning_style', 'communication_profile', 'knowledge_graph', 'emotional_fingerprint'] as const;
+            const mergedEnriched: Record<string, any> = {};
+            for (const dim of dims) {
+              mergedEnriched[dim] = deepMergeDimension(cur[dim] || {}, ep[dim] || {});
+            }
+
+            await pool.query(
+              `UPDATE lmef_profiles SET
+                factual_profile = $1::jsonb,
+                reasoning_style = $2::jsonb,
+                communication_profile = $3::jsonb,
+                knowledge_graph = $4::jsonb,
+                emotional_fingerprint = $5::jsonb,
+                privacy_metadata = COALESCE(privacy_metadata, '{}'::jsonb) || $6::jsonb,
+                updated_at = NOW()
+              WHERE id = $7`,
+              [
+                JSON.stringify(mergedEnriched.factual_profile),
+                JSON.stringify(mergedEnriched.reasoning_style),
+                JSON.stringify(mergedEnriched.communication_profile),
+                JSON.stringify(mergedEnriched.knowledge_graph),
+                JSON.stringify(mergedEnriched.emotional_fingerprint),
+                JSON.stringify({
+                  enrichment_metadata: {
+                    enriched: true,
+                    enriched_at: new Date().toISOString(),
+                    identity_summary: ep.identity_summary,
+                    tokens_used: enrichedResult.tokensUsed,
+                    duration_ms: enrichedResult.durationMs,
+                  },
+                }),
+                savedProfileId,
+              ],
+            );
+            console.log(`[Extract/Sync] Enriched profile saved for ${savedProfileId} (${enrichedResult.durationMs}ms)`);
+          } catch (enrichErr: any) {
+            console.warn('[Extract/Sync] Enriched extraction failed (non-fatal):', enrichErr.message);
+          }
+        })();
+      }
 
       res.status(200).json({
         profileId: savedProfileId,
@@ -488,6 +590,7 @@ router.post(
           stats: extractionResult.stats,
           errors: extractionResult.extraction_errors,
         },
+        enrichmentStarted: !!process.env.OPENAI_API_KEY,
       });
     } catch (err) {
       next(err);

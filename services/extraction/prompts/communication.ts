@@ -1,4 +1,3 @@
-```typescript
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -356,4 +355,110 @@ function isValidBCP47(code: string): boolean {
 // ─── Re-exports for convenience ───────────────────────────────────────────────
 
 export type { RawCommunicationResponse };
-```
+
+// ─── Enriched Extraction ──────────────────────────────────────────────────────
+
+import type { EnrichedCommunicationProfile, AnnotatedValue } from '../types/enriched-profile';
+
+const ENRICHED_COMM_SYSTEM_PROMPT = `You are an expert linguist and communication analyst. Analyze conversation signals and extract a communication profile with explanations.
+
+For every field, provide an AnnotatedValue:
+- value: the label or score
+- confidence: 0.0-1.0
+- evidence: up to 3 conversation snippets (max 50 words each)
+- explanation: Plain English explanation. For example: "Your communication is informal — you use contractions, casual language, and rarely use formal greetings"
+- inferred: true (communication style is always inferred from patterns)
+- mention_count: conversations that contributed
+
+ALSO extract behavioral_insights — specific patterns in how the user communicates with AI:
+- Examples: "Prefers code examples over theoretical explanations", "Asks for step-by-step breakdowns", "Frequently requests alternatives", "Tends to iterate on responses"
+
+Output JSON:
+{
+  "formality_level": { "value": "informal", "explanation": "You write casually — contractions, slang, and no formal greetings", ... },
+  "verbosity": { "value": "balanced", ... },
+  "preferred_formats": { "value": ["code_blocks", "bullet_points"], ... },
+  "vocabulary_complexity": { "value": "advanced", ... },
+  "language_codes": { "value": ["en"], ... },
+  "humor_markers": { "value": ["dry_wit"], ... },
+  "directness_score": { "value": 0.8, "explanation": "You're very direct — you state requirements clearly and rarely hedge", ... },
+  "behavioral_insights": [
+    { "value": "Prefers code examples over theoretical explanations", "confidence": 0.85, "evidence": ["Can you show me an example?", "Just show me the code"], "explanation": "In 73% of technical conversations, you ask for code before prose", "inferred": true, "mention_count": 15 }
+  ]
+}
+
+Rules: Output ONLY valid JSON. Explanations address the user directly.`;
+
+const ENRICHED_COMM_USER_PROMPT = `Analyze these conversation signals and extract an enriched communication profile with behavioral insights.
+
+Conversation signals:
+---
+{SIGNAL_CHUNKS}
+---
+
+Return enriched JSON with explanations. Focus on the HUMAN's messages only.`;
+
+export function buildEnrichedPrompt(signalChunks: string[]): ChatCompletionMessageParam[] {
+  const combined = signalChunks.map((chunk, idx) => `--- Excerpt ${idx + 1} ---\n${chunk}`).join("\n\n");
+  return [
+    { role: "system", content: ENRICHED_COMM_SYSTEM_PROMPT },
+    { role: "user", content: ENRICHED_COMM_USER_PROMPT.replace("{SIGNAL_CHUNKS}", combined) },
+  ];
+}
+
+export function parseEnrichedResponse(raw: string): EnrichedCommunicationProfile {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const flat = parseResponse(raw);
+    return wrapFlatComm(flat);
+  }
+
+  function toAnnotated<T>(val: unknown, fallback: T): AnnotatedValue<T> {
+    if (val && typeof val === 'object' && 'value' in (val as any)) {
+      const a = val as any;
+      return {
+        value: a.value ?? fallback,
+        confidence: typeof a.confidence === 'number' ? clamp(a.confidence, 0, 1) : 0.5,
+        evidence: Array.isArray(a.evidence) ? a.evidence.filter((e: any) => typeof e === 'string').slice(0, 3) : [],
+        explanation: typeof a.explanation === 'string' ? a.explanation : '',
+        inferred: typeof a.inferred === 'boolean' ? a.inferred : true,
+        mention_count: typeof a.mention_count === 'number' ? a.mention_count : 1,
+      };
+    }
+    return { value: fallback, confidence: 0.5, evidence: [], explanation: '', inferred: true, mention_count: 1 };
+  }
+
+  const insights = Array.isArray(parsed.behavioral_insights)
+    ? parsed.behavioral_insights.map((item: any) => toAnnotated(item, typeof item === 'string' ? item : item?.value ?? ''))
+    : [];
+
+  return {
+    formality_level: toAnnotated(parsed.formality_level, 'neutral'),
+    verbosity: toAnnotated(parsed.verbosity, 'balanced'),
+    preferred_formats: toAnnotated(parsed.preferred_formats, ['prose']),
+    vocabulary_complexity: toAnnotated(parsed.vocabulary_complexity, 'intermediate'),
+    language_codes: toAnnotated(parsed.language_codes, ['en']),
+    humor_markers: toAnnotated(parsed.humor_markers, ['none_detected']),
+    directness_score: toAnnotated(parsed.directness_score, 0.5),
+    behavioral_insights: insights,
+  };
+}
+
+function wrapFlatComm(flat: CommunicationProfile): EnrichedCommunicationProfile {
+  function wrapVal<T>(val: T): AnnotatedValue<T> {
+    return { value: val, confidence: 0.5, evidence: [], explanation: '', inferred: true, mention_count: 1 };
+  }
+  return {
+    formality_level: wrapVal(flat.formality_level),
+    verbosity: wrapVal(flat.verbosity),
+    preferred_formats: wrapVal(flat.preferred_formats as string[]),
+    vocabulary_complexity: wrapVal(flat.vocabulary_complexity),
+    language_codes: wrapVal(flat.language_codes),
+    humor_markers: wrapVal(flat.humor_markers as string[]),
+    directness_score: wrapVal(flat.directness_score),
+    behavioral_insights: [],
+  };
+}

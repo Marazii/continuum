@@ -15,6 +15,7 @@ import { v4 as uuidv4 } from 'uuid';
 import crypto from 'crypto';
 import { Pool } from 'pg';
 import { requireAuth } from '../middleware/auth.middleware';
+import { deepMergeDimension } from '../services/deepMergeProfile';
 
 const router = Router();
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -401,8 +402,8 @@ router.post('/migrate', async (req: Request, res: Response): Promise<void> => {
       const existingData = (existing[dim] && typeof existing[dim] === 'object') ? existing[dim] : {};
       const extractedData = extractedProfile[dim] || {};
 
-      // Merge: existing data takes priority, extracted data fills gaps
-      mergedProfile[dim] = { ...extractedData, ...existingData };
+      // Deep merge: arrays concatenated & deduped, higher confidence wins
+      mergedProfile[dim] = deepMergeDimension(existingData, extractedData);
       totalElementCount += Object.keys(mergedProfile[dim]).length;
       newElementCount += Object.keys(extractedData).filter(k => !(k in existingData)).length;
     }

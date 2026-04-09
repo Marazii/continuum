@@ -189,3 +189,131 @@ export function parseResponse(raw: string): ReasoningStyle {
 
   return result;
 }
+
+// ─── Enriched Extraction ──────────────────────────────────────────────────────
+
+import type { EnrichedReasoningStyle, AnnotatedValue } from '../types/enriched-profile';
+
+const ENRICHED_REASONING_SYSTEM_PROMPT = `You are an expert cognitive psychologist. Analyze conversation signals and extract the user's reasoning style with explanations.
+
+For EVERY field, provide an AnnotatedValue with:
+- value: the score or label
+- confidence: 0.0-1.0
+- evidence: up to 3 conversation snippets (max 50 words each)
+- explanation: 1-2 sentences explaining what this score means in plain English. For numerical scores, contextualize them (e.g., "Your risk tolerance of 0.72 is moderately high — you often explore experimental approaches before they're proven stable")
+- inferred: true (reasoning traits are always inferred from patterns)
+- mention_count: how many conversations contributed to this assessment
+
+ALSO extract Big Five personality traits:
+- openness: 0-1 (curiosity, creativity, openness to new experiences)
+- conscientiousness: 0-1 (organization, dependability, self-discipline)
+- extraversion: 0-1 (sociability, assertiveness, positive emotions)
+- agreeableness: 0-1 (cooperation, trust, empathy)
+- neuroticism: 0-1 (emotional instability, anxiety, moodiness)
+
+Output JSON matching this schema:
+{
+  "primary_style": { "value": "deductive|inductive|abductive|analogical", "confidence": 0.8, "evidence": [...], "explanation": "...", "inferred": true, "mention_count": 20 },
+  "cognitive_biases": { "value": ["bias1", "bias2"], ... },
+  "decision_making_speed": { "value": 0.6, ... },
+  "risk_tolerance": { "value": 0.7, "explanation": "Your risk tolerance is moderately high — you frequently try cutting-edge tools and experimental approaches", ... },
+  "abstraction_level": { "value": 0.8, ... },
+  "systematic_thinking_score": { "value": 0.7, ... },
+  "creativity_index": { "value": 0.6, ... },
+  "confidence_calibration": { "value": 0.8, ... },
+  "personality_traits": {
+    "openness": { "value": 0.85, "explanation": "Very high openness — you consistently explore new technologies, ask creative what-if questions, and embrace unconventional solutions", ... },
+    "conscientiousness": { "value": 0.7, ... },
+    "extraversion": { "value": 0.5, ... },
+    "agreeableness": { "value": 0.6, ... },
+    "neuroticism": { "value": 0.3, ... }
+  }
+}
+
+Rules: Output ONLY valid JSON. All explanations should be conversational and address the user directly ("you", "your").`;
+
+const ENRICHED_REASONING_USER_PROMPT = `Analyze these conversation signals and extract an enriched reasoning style profile with Big Five personality traits.
+
+CONVERSATION SIGNALS:
+---
+{SIGNAL_CHUNKS}
+---
+
+Return the enriched JSON. Every value must include confidence, evidence, explanation, inferred flag, and mention_count. Make explanations human-readable and conversational.`;
+
+export function buildEnrichedPrompt(signalChunks: string[]): ChatCompletionMessageParam[] {
+  const combined = signalChunks.map((chunk, i) => `[Chunk ${i + 1}]\n${chunk}`).join("\n\n---\n\n");
+  return [
+    { role: "system", content: ENRICHED_REASONING_SYSTEM_PROMPT },
+    { role: "user", content: ENRICHED_REASONING_USER_PROMPT.replace("{SIGNAL_CHUNKS}", combined) },
+  ];
+}
+
+export function parseEnrichedResponse(raw: string): EnrichedReasoningStyle {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const flat = parseResponse(raw);
+    return wrapFlatReasoning(flat);
+  }
+
+  function toAnnotated<T>(val: unknown, fallback: T): AnnotatedValue<T> {
+    if (val && typeof val === 'object' && 'value' in (val as any)) {
+      const a = val as any;
+      return {
+        value: a.value ?? fallback,
+        confidence: typeof a.confidence === 'number' ? Math.max(0, Math.min(1, a.confidence)) : 0.5,
+        evidence: Array.isArray(a.evidence) ? a.evidence.filter((e: any) => typeof e === 'string').slice(0, 3) : [],
+        explanation: typeof a.explanation === 'string' ? a.explanation : '',
+        inferred: typeof a.inferred === 'boolean' ? a.inferred : true,
+        mention_count: typeof a.mention_count === 'number' ? a.mention_count : 1,
+      };
+    }
+    return { value: fallback, confidence: 0.5, evidence: [], explanation: '', inferred: true, mention_count: 1 };
+  }
+
+  const traits = parsed.personality_traits as Record<string, unknown> | undefined;
+
+  return {
+    primary_style: toAnnotated(parsed.primary_style, 'inductive'),
+    cognitive_biases: toAnnotated(parsed.cognitive_biases, []),
+    decision_making_speed: toAnnotated(parsed.decision_making_speed, 0.5),
+    risk_tolerance: toAnnotated(parsed.risk_tolerance, 0.5),
+    abstraction_level: toAnnotated(parsed.abstraction_level, 0.5),
+    systematic_thinking_score: toAnnotated(parsed.systematic_thinking_score, 0.5),
+    creativity_index: toAnnotated(parsed.creativity_index, 0.5),
+    confidence_calibration: toAnnotated(parsed.confidence_calibration, 0.5),
+    personality_traits: {
+      openness: toAnnotated(traits?.openness, 0.5),
+      conscientiousness: toAnnotated(traits?.conscientiousness, 0.5),
+      extraversion: toAnnotated(traits?.extraversion, 0.5),
+      agreeableness: toAnnotated(traits?.agreeableness, 0.5),
+      neuroticism: toAnnotated(traits?.neuroticism, 0.5),
+    },
+  };
+}
+
+function wrapFlatReasoning(flat: ReasoningStyle): EnrichedReasoningStyle {
+  function wrapVal<T>(val: T): AnnotatedValue<T> {
+    return { value: val, confidence: 0.5, evidence: [], explanation: '', inferred: true, mention_count: 1 };
+  }
+  return {
+    primary_style: wrapVal(flat.primary_style),
+    cognitive_biases: wrapVal(flat.cognitive_biases),
+    decision_making_speed: wrapVal(flat.decision_making_speed),
+    risk_tolerance: wrapVal(flat.risk_tolerance),
+    abstraction_level: wrapVal(flat.abstraction_level),
+    systematic_thinking_score: wrapVal(flat.systematic_thinking_score),
+    creativity_index: wrapVal(flat.creativity_index),
+    confidence_calibration: wrapVal(flat.confidence_calibration),
+    personality_traits: {
+      openness: wrapVal(0.5),
+      conscientiousness: wrapVal(0.5),
+      extraversion: wrapVal(0.5),
+      agreeableness: wrapVal(0.5),
+      neuroticism: wrapVal(0.5),
+    },
+  };
+}

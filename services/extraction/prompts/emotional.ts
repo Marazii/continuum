@@ -415,3 +415,124 @@ export function parseResponse(raw: string): EmotionalFingerprint {
     motivation_drivers: motivationDrivers,
   };
 }
+
+// ─── Enriched Extraction ──────────────────────────────────────────────────────
+
+import type { EnrichedEmotionalFingerprint, AnnotatedValue } from '../types/enriched-profile';
+
+const ENRICHED_EMOTIONAL_SYSTEM_PROMPT = `You are an expert psychologist. Analyze conversation signals and extract an emotional fingerprint with explanations.
+
+For every field, wrap in AnnotatedValue:
+- value: the data
+- confidence: 0.0-1.0
+- evidence: up to 3 conversation snippets (max 50 words each)
+- explanation: Plain English explanation. E.g., "Your baseline sentiment is positive — you approach problems with optimism and express gratitude frequently"
+- inferred: true (emotional traits are always inferred)
+- mention_count: conversations that contributed
+
+Output JSON:
+{
+  "baseline_sentiment": { "value": "positive", "explanation": "You approach most conversations with optimism and constructive energy", ... },
+  "stress_indicators": [{ "value": { "indicator": "time_pressure", "frequency": "occasional", "context": "Work deadlines" }, "explanation": "You mention deadlines and urgency in about 15% of conversations", ... }],
+  "emotional_range": { "value": { "breadth": "wide", "volatility": "stable", "dominant_emotions": ["curiosity", "enthusiasm"], "suppressed_emotions": [], "emotional_awareness": "high" }, "explanation": "You express a wide range of emotions but maintain emotional stability", ... },
+  "empathy_markers": [{ "value": { "type": "perspective_taking", "strength": "strong" }, "explanation": "You frequently consider others' viewpoints", ... }],
+  "motivation_drivers": [{ "value": { "driver": "mastery", "category": "intrinsic", "salience": "high" }, "explanation": "Your primary motivation is deep understanding — you ask 'how does this actually work' frequently", ... }]
+}
+
+Rules: Output ONLY valid JSON. Explanations should be conversational ("you", "your"). Do not speculate about clinical conditions.`;
+
+const ENRICHED_EMOTIONAL_USER_PROMPT = `Analyze these conversation signals and extract an enriched emotional fingerprint with explanations.
+
+Conversation Signals:
+{SIGNAL_CHUNKS}
+
+Return enriched JSON. Make explanations human-readable.`;
+
+export function buildEnrichedPrompt(signalChunks: string[]): ChatCompletionMessageParam[] {
+  const combined = signalChunks.map((chunk, i) => `### Chunk ${i + 1}\n${chunk}`).join("\n\n---\n\n");
+  return [
+    { role: "system", content: ENRICHED_EMOTIONAL_SYSTEM_PROMPT },
+    { role: "user", content: ENRICHED_EMOTIONAL_USER_PROMPT.replace("{SIGNAL_CHUNKS}", combined) },
+  ];
+}
+
+export function parseEnrichedResponse(raw: string): EnrichedEmotionalFingerprint {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const flat = parseResponse(raw);
+    return wrapFlatEmotional(flat);
+  }
+
+  function toAnnotated<T>(val: unknown, fallback: T): AnnotatedValue<T> {
+    if (val && typeof val === 'object' && 'value' in (val as any)) {
+      const a = val as any;
+      return {
+        value: a.value ?? fallback,
+        confidence: typeof a.confidence === 'number' ? Math.max(0, Math.min(1, a.confidence)) : 0.5,
+        evidence: Array.isArray(a.evidence) ? a.evidence.filter((e: any) => typeof e === 'string').slice(0, 3) : [],
+        explanation: typeof a.explanation === 'string' ? a.explanation : '',
+        inferred: typeof a.inferred === 'boolean' ? a.inferred : true,
+        mention_count: typeof a.mention_count === 'number' ? a.mention_count : 1,
+      };
+    }
+    return { value: fallback, confidence: 0.5, evidence: [], explanation: '', inferred: true, mention_count: 1 };
+  }
+
+  return {
+    baseline_sentiment: toAnnotated(parsed.baseline_sentiment, 'neutral'),
+    stress_indicators: Array.isArray(parsed.stress_indicators)
+      ? parsed.stress_indicators.map((item: any) => toAnnotated(item, {
+          indicator: item?.value?.indicator ?? item?.indicator ?? '',
+          frequency: item?.value?.frequency ?? item?.frequency ?? 'rare',
+          context: item?.value?.context ?? item?.context,
+        }))
+      : [],
+    emotional_range: toAnnotated(parsed.emotional_range, {
+      breadth: 'moderate', volatility: 'stable', dominant_emotions: [], suppressed_emotions: [], emotional_awareness: 'moderate',
+    }),
+    empathy_markers: Array.isArray(parsed.empathy_markers)
+      ? parsed.empathy_markers.map((item: any) => toAnnotated(item, {
+          type: item?.value?.type ?? item?.type ?? 'cognitive_empathy',
+          strength: item?.value?.strength ?? item?.strength ?? 'moderate',
+        }))
+      : [],
+    motivation_drivers: Array.isArray(parsed.motivation_drivers)
+      ? parsed.motivation_drivers.map((item: any) => toAnnotated(item, {
+          driver: item?.value?.driver ?? item?.driver ?? '',
+          category: item?.value?.category ?? item?.category ?? 'intrinsic',
+          salience: item?.value?.salience ?? item?.salience ?? 'medium',
+        }))
+      : [],
+  };
+}
+
+function wrapFlatEmotional(flat: EmotionalFingerprint): EnrichedEmotionalFingerprint {
+  function wrapVal<T>(val: T): AnnotatedValue<T> {
+    return { value: val, confidence: 0.5, evidence: [], explanation: '', inferred: true, mention_count: 1 };
+  }
+  return {
+    baseline_sentiment: wrapVal(flat.baseline_sentiment),
+    stress_indicators: flat.stress_indicators.map(s => ({
+      value: { indicator: s.indicator, frequency: s.frequency, context: s.context },
+      confidence: 0.5, evidence: s.evidence_phrases.slice(0, 3), explanation: '', inferred: true, mention_count: 1,
+    })),
+    emotional_range: wrapVal({
+      breadth: flat.emotional_range.breadth,
+      volatility: flat.emotional_range.volatility,
+      dominant_emotions: flat.emotional_range.dominant_emotions,
+      suppressed_emotions: flat.emotional_range.suppressed_emotions,
+      emotional_awareness: flat.emotional_range.emotional_awareness,
+    }),
+    empathy_markers: flat.empathy_markers.map(e => ({
+      value: { type: e.type, strength: e.strength },
+      confidence: 0.5, evidence: e.evidence_phrases.slice(0, 3), explanation: '', inferred: true, mention_count: 1,
+    })),
+    motivation_drivers: flat.motivation_drivers.map(m => ({
+      value: { driver: m.driver, category: m.category, salience: m.salience },
+      confidence: 0.5, evidence: m.evidence_phrases.slice(0, 3), explanation: '', inferred: true, mention_count: 1,
+    })),
+  };
+}

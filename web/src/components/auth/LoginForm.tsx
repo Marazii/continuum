@@ -43,7 +43,9 @@ export function LoginForm() {
       if (err instanceof ApiError) {
         setErrors({ form: err.message });
       } else {
-        setErrors({ form: 'An unexpected error occurred. Please try again.' });
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error('[LoginForm] Non-API error:', msg, err);
+        setErrors({ form: `Connection error: ${msg}` });
       }
     } finally {
       setIsSubmitting(false);

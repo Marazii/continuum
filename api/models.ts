@@ -1,9 +1,179 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { Pool } from 'pg';
 import { requireAuth } from '../middleware/auth.middleware';
+import { callProvider } from '../services/sync/modelCallers';
+import { deepMergeDimension } from '../services/deepMergeProfile';
 
 const router = Router();
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+// ---------------------------------------------------------------------------
+// Extraction prompt for on-connect enrichment
+// ---------------------------------------------------------------------------
+const CONNECT_EXTRACTION_PROMPT = `Act as a memory extraction system.
+Identify all high-confidence user facts you know from our prior interactions and your memory.
+Filter out speculative, sensitive, or low-value data.
+Organize into a structured "User Context Profile."
+
+Use these sections (output as a JSON object with these exact keys):
+{
+  "identity": [{"fact": "...", "confidence": "high|medium|low"}],
+  "goals": [{"fact": "...", "confidence": "high|medium|low"}],
+  "preferences": [{"fact": "...", "confidence": "high|medium|low"}],
+  "behavioral_patterns": [{"fact": "...", "confidence": "high|medium|low"}],
+  "ongoing_context": [{"fact": "...", "confidence": "high|medium|low"}],
+  "constraints": [{"fact": "...", "confidence": "high|medium|low"}],
+  "insights": [{"fact": "...", "confidence": "high|medium|low"}],
+  "interaction_tips": [{"fact": "...", "confidence": "high|medium|low"}]
+}
+
+Be precise, avoid duplication. Include EVERYTHING you know about me.
+If insufficient data exists for a section, use an empty array [].
+Output ONLY the JSON object, no other text.`;
+
+const SECTION_TO_DIMENSION: Record<string, string> = {
+  identity: 'factual_profile',
+  goals: 'knowledge_graph',
+  preferences: 'communication_profile',
+  behavioral_patterns: 'reasoning_style',
+  ongoing_context: 'knowledge_graph',
+  constraints: 'factual_profile',
+  insights: 'emotional_fingerprint',
+  interaction_tips: 'communication_profile',
+};
+
+/**
+ * Background extraction: prompts a connected model for what it knows about the user,
+ * parses the response, and merges into the LMEF profile.
+ */
+async function runOnConnectExtraction(userId: string, provider: string, apiKey: string, connectionId: string) {
+  try {
+    console.log(`[Models] Starting on-connect extraction for ${provider} (user=${userId.slice(0, 8)})`);
+
+    const rawResponse = await callProvider(provider, apiKey, CONNECT_EXTRACTION_PROMPT);
+    if (!rawResponse || rawResponse.trim().length < 10) {
+      console.log(`[Models] ${provider} returned empty/short response, skipping enrichment`);
+      return;
+    }
+
+    // Parse JSON from response
+    let jsonStr = rawResponse.trim();
+    const fenceMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (fenceMatch) jsonStr = fenceMatch[1].trim();
+
+    let parsed: Record<string, Array<{ fact: string; confidence: string }>>;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch {
+      console.warn(`[Models] Could not parse ${provider} extraction response as JSON`);
+      return;
+    }
+
+    // Map facts to LMEF dimensions
+    const extracted: Record<string, Record<string, string>> = {
+      factual_profile: {},
+      reasoning_style: {},
+      communication_profile: {},
+      knowledge_graph: {},
+      emotional_fingerprint: {},
+    };
+
+    let totalFacts = 0;
+    for (const [section, facts] of Object.entries(parsed)) {
+      if (!Array.isArray(facts)) continue;
+      const dimension = SECTION_TO_DIMENSION[section] || 'knowledge_graph';
+      for (let i = 0; i < facts.length; i++) {
+        const item = facts[i];
+        if (!item || typeof item !== 'object') continue;
+        const fact = item.fact || '';
+        if (!fact || item.confidence === 'low') continue;
+        extracted[dimension][`${section}_${i + 1}`] = fact;
+        totalFacts++;
+      }
+    }
+
+    if (totalFacts === 0) {
+      console.log(`[Models] ${provider} extraction returned 0 usable facts`);
+      return;
+    }
+
+    // Get or create the user's profile
+    let profileResult = await pool.query(
+      'SELECT id, factual_profile, reasoning_style, communication_profile, knowledge_graph, emotional_fingerprint, privacy_metadata FROM lmef_profiles WHERE user_id = $1 LIMIT 1',
+      [userId]
+    );
+
+    if (profileResult.rowCount === 0) {
+      await pool.query(
+        'INSERT INTO lmef_profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING',
+        [userId]
+      );
+      profileResult = await pool.query(
+        'SELECT id, factual_profile, reasoning_style, communication_profile, knowledge_graph, emotional_fingerprint, privacy_metadata FROM lmef_profiles WHERE user_id = $1 LIMIT 1',
+        [userId]
+      );
+    }
+
+    const profile = profileResult.rows[0];
+
+    // Merge extracted data into existing profile (existing keys win)
+    const dims = ['factual_profile', 'reasoning_style', 'communication_profile', 'knowledge_graph', 'emotional_fingerprint'] as const;
+    const updates: string[] = [];
+    const values: any[] = [];
+    let paramIdx = 1;
+
+    for (const dim of dims) {
+      const existing = profile[dim] || {};
+      const newData = extracted[dim] || {};
+      if (Object.keys(newData).length === 0) continue;
+
+      // Deep merge: arrays concatenated & deduped, higher confidence wins for scalars
+      const merged = deepMergeDimension(existing, newData);
+      updates.push(`${dim} = $${paramIdx}`);
+      values.push(JSON.stringify(merged));
+      paramIdx++;
+    }
+
+    // Update source_map
+    const privacyMeta = profile.privacy_metadata || {};
+    const sourceMap = privacyMeta.source_map || {};
+    for (const [dim, data] of Object.entries(extracted)) {
+      for (const key of Object.keys(data)) {
+        sourceMap[`${dim}.${key}`] = provider;
+      }
+    }
+    updates.push(`privacy_metadata = privacy_metadata || $${paramIdx}::jsonb`);
+    values.push(JSON.stringify({ source_map: sourceMap }));
+    paramIdx++;
+
+    updates.push(`updated_at = NOW()`);
+
+    if (updates.length > 0) {
+      values.push(userId);
+      await pool.query(
+        `UPDATE lmef_profiles SET ${updates.join(', ')} WHERE user_id = $${paramIdx}`,
+        values
+      );
+    }
+
+    // Update elements_synced on the connection
+    await pool.query(
+      'UPDATE model_connections SET elements_synced = $1, last_sync_at = NOW(), updated_at = NOW() WHERE id = $2',
+      [totalFacts, connectionId]
+    );
+
+    console.log(`[Models] ✓ On-connect extraction complete for ${provider}: ${totalFacts} facts merged`);
+  } catch (err: any) {
+    console.error(`[Models] On-connect extraction failed for ${provider}:`, err.message);
+    // Update connection with error info so the UI can show it
+    try {
+      await pool.query(
+        `UPDATE model_connections SET status = 'connected', updated_at = NOW() WHERE id = $1`,
+        [connectionId]
+      );
+    } catch (_) { /* ignore */ }
+  }
+}
 
 // Provider-specific API validation endpoints
 const PROVIDER_VALIDATION: Record<string, { url: string; authHeader: (key: string) => Record<string, string> }> = {
@@ -96,6 +266,7 @@ router.post('/connect', requireAuth, async (req: Request, res: Response, next: N
 
     const row = result.rows[0];
 
+    // Respond immediately — don't block on extraction
     res.status(200).json({
       id: row.id,
       model: row.provider,
@@ -106,6 +277,11 @@ router.post('/connect', requireAuth, async (req: Request, res: Response, next: N
       elements_synced: row.elements_synced,
       last_sync_at: row.last_sync_at,
       created_at: row.created_at,
+    });
+
+    // Fire extraction in background (don't await — response is already sent)
+    runOnConnectExtraction(userId, provider, api_key, row.id).catch((err) => {
+      console.error(`[Models] Background extraction error:`, err.message);
     });
   } catch (err) {
     next(err);
